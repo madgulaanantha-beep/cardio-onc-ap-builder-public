@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardio-oncology A&amp;P builder</title>
+<meta name="claude:search" content="A click-through decision tree for cardio-oncology visits, with tabs for anthracycline or HER2-targeted therapy and for immune checkpoint inhibitor myocarditis. The clinician enters risk factors, regimen, imaging, troponin and other findings, and the page writes assessment and plan bullets to copy into a clinic note. Crimson and cream two-column layout with the generated note on the right. Also called an A&P generator or cardiotoxicity note builder.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf6ec,#181012);--panel:light-dark(#f3e9d6,#241a1c);--line:light-dark(#e2d3b8,#3a2a2d);
+--ink:light-dark(#2b1b1e,#f2e7d3);--mute:light-dark(#6d5a55,#bfae98);--cr:light-dark(#9b1b30,#e2627a);--crd:light-dark(#6c1022,#2b0e15);
+--on:light-dark(#fbf6ec,#fbf6ec);--ok:light-dark(#2f6b3a,#8fd19e);--warn:light-dark(#9a5a00,#f0b45a);--bad:light-dark(#9b1b30,#ff8a9c);--out:light-dark(#fffdf8,#1f1517)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+header{background:var(--crd);color:var(--on);padding:22px max(4vw,16px) 18px}
+header h1{margin:0;font-size:clamp(28px,3.4vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+header p{margin:8px 0 0;color:#f0dcc4;max-width:70ch;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.bar select{background:#fbf6ec;color:#2b1b1e;border:0}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding:24px max(4vw,16px) 48px;max-width:1400px;margin:0 auto}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+section{padding:0 0 22px;margin:0 0 22px;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:0}
+h2{font-size:20px;margin:0 0 4px;color:var(--cr);line-height:1.2}
+h3{font-size:14px;margin:14px 0 6px;color:var(--mute);font-weight:600}
+.hint{color:var(--mute);font-size:13.5px;margin:0 0 10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.chip{font:inherit;font-size:15px;min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button{background:transparent;color:#f0dcc4;border-color:#c98f99}.tabs button[aria-pressed=true]{background:#fbf6ec;color:#6c1022;border-color:#fbf6ec}
+.seg button[aria-pressed=true]{background:var(--cr);color:var(--on);border-color:var(--cr)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cr);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--mute)}
+input[type=number],input[type=text],select{font:inherit;font-size:16px;min-height:42px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--out);color:var(--ink);width:100%}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
+.checks label{display:flex;gap:10px;align-items:center;min-height:38px;font-size:15px;cursor:pointer}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--cr);flex:none}
+.radios{display:flex;flex-direction:column;gap:2px}
+.radios label{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer}
+.derived{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pill{font-size:14px;padding:5px 11px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.pill b{color:var(--cr)}
+.tier{display:inline-block;padding:3px 10px;border-radius:14px;font-weight:700;font-size:13.5px;color:var(--on)}
+.t-low{background:#2f6b3a}.t-moderate{background:#9a5a00}.t-high{background:#9b1b30}.t-veryhigh{background:#5a0a18}
+.risk{margin-top:10px;font-size:14.5px}
+.risk div{margin:4px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th{font-size:13px;color:var(--mute);text-align:left;font-weight:600;padding:4px 6px}
+td{padding:4px 6px;vertical-align:top}
+td input,td select{min-height:40px}
+td small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+.rowbtns{display:flex;gap:8px;margin-top:8px}
+.btn{font:inherit;font-size:15px;min-height:42px;padding:8px 16px;border-radius:8px;border:1px solid var(--cr);background:transparent;color:var(--cr);cursor:pointer}
+.btn.pri{background:var(--cr);color:var(--on)}
+.spark{display:flex;align-items:flex-end;gap:6px;height:64px;margin-top:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.spark div{flex:1;max-width:56px;background:var(--cr);border-radius:4px 4px 0 0;position:relative;min-height:3px}
+.spark div span{position:absolute;top:-19px;left:0;right:0;text-align:center;font-size:12.5px;color:var(--ink)}
+.spark .thr{position:absolute}
+.out{position:sticky;top:16px;align-self:start}
+@media(max-width:980px){.out{position:static}}
+.card{background:var(--out);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card .top{background:var(--cr);color:var(--on);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.card .top h2{color:var(--on);margin:0;font-size:18px}
+.card .top .btn{border-color:var(--on);color:var(--on)}
+.card .top .btn.pri{background:var(--on);color:#6c1022}
+.sum{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}
+#note,#i_note{margin:0;padding:14px 16px 18px;white-space:pre-wrap;font:15px/1.55 "Segoe UI",system-ui,sans-serif;max-height:calc(100vh - 220px);overflow:auto}
+@media(max-width:980px){#note,#i_note{max-height:none}}
+#note .h,#i_note .h{font-weight:700;color:var(--cr)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 16px 14px;border-top:1px solid var(--line);font-size:14px}
+.opts label{display:flex;gap:8px;align-items:center;min-height:36px}
+#copied,#i_copied{font-size:14px}
+.src{font-size:14px;color:var(--mute)}
+.src li{margin:4px 0}
+.src a{color:var(--cr)}
+.calls{font-size:14px;color:var(--mute)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cardio-oncology A&amp;P builder</h1>
+  <p>Anthracycline and HER2-targeted therapy, and immune checkpoint inhibitor myocarditis. Clinical values only: nothing is saved, and nothing leaves this page.</p>
+  <div class="bar">
+    <div class="seg tabs" role="tablist">
+      <button type="button" data-tab="anthracycline-her2">Anthracycline and HER2</button>
+      <button type="button" data-tab="ici-myocarditis">ICI myocarditis</button>
+    </div>
+    <label class="f" style="color:#f0dcc4;flex-direction:row;align-items:center;gap:10px">Start from
+      <select id="ipreset" style="width:auto" hidden>
+        <option value="">Choose an example or blank</option>
+        <option value="blank">Blank form</option>
+        <option value="suspected">Example: suspected, troponin rising on ipilimumab + nivolumab</option>
+        <option value="confirmedSevere">Example: severe, AV block with myositis and myasthenia</option>
+        <option value="confirmedNonSevere">Example: non-severe, CMR positive</option>
+        <option value="refractory">Example: steroid-refractory on day 4</option>
+        <option value="smoldering">Example: smoldering, incidental troponin</option>
+        <option value="followupRechal">Example: recovered, rechallenge question</option>
+        <option value="followupFlare">Example: troponin rising on taper</option>
+      </select>
+      <select id="preset" style="width:auto">
+        <option value="">Choose an example or blank</option>
+        <option value="blank">Blank form</option>
+        <option value="lowBaseline">Example: low-risk baseline, AC x4</option>
+        <option value="highBaseline">Example: high-risk baseline, AC then trastuzumab + pertuzumab</option>
+        <option value="mildGLS">Example: mild CTRCD by GLS on R-CHOP</option>
+        <option value="modLVEF">Example: moderate CTRCD on HER2 therapy</option>
+        <option value="symptomatic">Example: symptomatic CTRCD on doxorubicin</option>
+        <option value="survivor">Example: 12-month survivorship visit after ABVD</option>
+      </select>
+    </label>
+    <span id="exnote" style="font-size:13.5px;color:#f0dcc4"></span>
+  </div>
+</header>
+
+<main id="tab-ac">
+<div id="form">
+
+<section>
+  <h2>Visit and therapy</h2>
+  <div class="seg" data-seg="visit">
+    <button type="button" data-v="baseline">Baseline, before therapy</button>
+    <button type="button" data-v="followup">Follow-up</button>
+  </div>
+  <h3>Cancer therapy</h3>
+  <div class="seg" data-seg="therapy">
+    <button type="button" data-v="ac">Anthracycline</button>
+    <button type="button" data-v="her2">HER2-targeted only</button>
+    <button type="button" data-v="seq">Anthracycline, then HER2</button>
+    <button type="button" data-v="conc">Concurrent</button>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <label class="f">Cancer (optional)
+      <select id="cancer" data-k="cancer">
+        <option value="none">Not stated</option>
+        <option>breast cancer</option><option>lymphoma</option><option>sarcoma</option><option>leukemia</option><option>gastric cancer</option><option>other cancer</option>
+      </select>
+    </label>
+  </div>
+  <div id="her2box">
+    <h3>HER2-targeted therapy</h3>
+    <div class="seg" data-seg="her2Setting">
+      <button type="button" data-v="early">Early, neoadjuvant or adjuvant</button>
+      <button type="button" data-v="metastatic">Metastatic</button>
+    </div>
+    <div class="checks" style="margin-top:8px">
+      <label><input type="checkbox" id="ag_tras" data-k="her2Agents.tras">Trastuzumab</label>
+      <label><input type="checkbox" id="ag_pert" data-k="her2Agents.pert">Pertuzumab</label>
+      <label><input type="checkbox" id="ag_tdm1" data-k="her2Agents.tdm1">Trastuzumab emtansine</label>
+      <label><input type="checkbox" id="ag_tdxd" data-k="her2Agents.tdxd">Trastuzumab deruxtecan</label>
+    </div>
+  </div>
+</section>
+
+<section id="acbox">
+  <h2>Anthracycline regimen</h2>
+  <p class="hint">Doxorubicin-equivalents use the 2022 ESC ratios: epirubicin 0.8, daunorubicin 0.6, idarubicin 5, mitoxantrone 10.5. Edit the dose or cycles for dose reductions.</p>
+  <div class="grid">
+    <label class="f" style="grid-column:1/-1">Regimen
+      <select id="regimen" data-k="regimen"></select>
+    </label>
+    <label class="f" id="drugwrap">Drug
+      <select id="customDrug" data-k="customDrug">
+        <option>doxorubicin</option><option>epirubicin</option><option>daunorubicin</option><option>idarubicin</option><option>mitoxantrone</option>
+      </select>
+    </label>
+    <label class="f">Dose per cycle (mg/m²)<input type="number" id="dosePerCycle" data-k="dosePerCycle" inputmode="decimal" step="any"></label>
+    <label class="f">Cycles planned<input type="number" id="cyclesPlanned" data-k="cyclesPlanned" inputmode="numeric" min="0"></label>
+    <label class="f" id="recwrap">Cycles received<input type="number" id="cyclesReceived" data-k="cyclesReceived" inputmode="numeric" min="0"></label>
+    <label class="f">Prior lifetime exposure (doxorubicin-eq mg/m²)<input type="number" id="priorDE" data-k="priorDE" inputmode="decimal" placeholder="0"></label>
+  </div>
+  <div class="derived" id="exout"></div>
+</section>
+
+<section>
+  <h2>Baseline risk (HFA-ICOS)</h2>
+  <p class="hint">Baseline LVEF, NT-proBNP and troponin come from the first row of the echo and biomarker table below.</p>
+  <h3>Age</h3>
+  <div class="seg" data-seg="age">
+    <button type="button" data-v="lt65">Under 65</button>
+    <button type="button" data-v="65">65 to 79</button>
+    <button type="button" data-v="80">80 or older</button>
+  </div>
+  <h3>Cardiovascular history</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="rf_hf" data-k="rf.hf">HF, cardiomyopathy or prior CTRCD</label>
+    <label data-her2only><input type="checkbox" id="rf_trasTox" data-k="rf.trasTox">Prior trastuzumab cardiotoxicity</label>
+    <label><input type="checkbox" id="rf_vhd" data-k="rf.vhd">Severe valvular heart disease</label>
+    <label><input type="checkbox" id="rf_cad" data-k="rf.cad">MI, PCI or CABG</label>
+    <label><input type="checkbox" id="rf_angina" data-k="rf.angina">Stable angina</label>
+    <label data-her2only><input type="checkbox" id="rf_arrh" data-k="rf.arrh">AF, flutter, VT or VF</label>
+  </div>
+  <h3>Risk factors</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="rf_htn" data-k="rf.htn">Hypertension</label>
+    <label><input type="checkbox" id="rf_dm" data-k="rf.dm">Diabetes</label>
+    <label><input type="checkbox" id="rf_ckd" data-k="rf.ckd">CKD, eGFR under 60</label>
+    <label><input type="checkbox" id="rf_smoke" data-k="rf.smoke">Current or significant smoking</label>
+    <label><input type="checkbox" id="rf_obese" data-k="rf.obese">Obesity, BMI over 30</label>
+  </div>
+  <h3>Prior cancer therapy</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="rf_priorAC" data-k="rf.priorAC">Prior anthracycline (earlier cancer)</label>
+    <label><input type="checkbox" id="rf_rt" data-k="rf.rt">Radiotherapy to left chest or mediastinum</label>
+    <label data-aconly><input type="checkbox" id="rf_chemo" data-k="rf.chemo">Prior non-anthracycline chemotherapy</label>
+  </div>
+  <div class="risk" id="riskout"></div>
+</section>
+
+<section>
+  <h2>Echo and biomarkers</h2>
+  <p class="hint">First row is baseline. GLS can be typed with or without the minus sign. The page computes LVEF change, relative GLS decline and the NT-proBNP trend.</p>
+  <div class="scroll"><table>
+    <thead><tr><th style="width:24%">Time point</th><th>LVEF %</th><th>GLS %</th><th>NT-proBNP pg/mL</th><th style="width:22%">hs-troponin</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <div class="rowbtns" id="rowbtns"><button type="button" class="btn" id="addrow">Add time point</button><button type="button" class="btn" id="delrow">Remove last</button></div>
+  <div id="sparkwrap"><h3>NT-proBNP trend</h3><div class="spark" id="spark"></div></div>
+</section>
+
+<section id="todaybox">
+  <h2>Today</h2>
+  <h3>Symptoms</h3>
+  <div class="radios" id="sympt">
+    <label><input type="radio" name="sym" value="none">No HF symptoms</label>
+    <label><input type="radio" name="sym" value="nonspecific">Nonspecific symptoms, not felt to be HF</label>
+    <label><input type="radio" name="sym" value="mild">Mild HF symptoms, no therapy change needed</label>
+    <label><input type="radio" name="sym" value="moderate">HF needing outpatient diuretic or HF therapy intensification</label>
+    <label><input type="radio" name="sym" value="severe">HF hospitalization</label>
+    <label><input type="radio" name="sym" value="vsevere">Inotropes, mechanical support or transplant evaluation</label>
+  </div>
+  <h3>Where treatment stands</h3>
+  <div class="seg" data-seg="phase" id="phaseseg"></div>
+  <div id="statuswrap">
+    <h3>Cancer therapy status</h3>
+    <div class="seg" data-seg="status">
+      <button type="button" data-v="cont">Continuing</button>
+      <button type="button" data-v="held">Currently held</button>
+      <button type="button" data-v="stopped">Stopped by oncology</button>
+    </div>
+  </div>
+  <h3>Current cardiac medicines</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="m_raas" data-k="meds.raas">ACE-I, ARB or ARNI</label>
+    <label><input type="checkbox" id="m_bb" data-k="meds.bb">Beta-blocker</label>
+    <label><input type="checkbox" id="m_mra" data-k="meds.mra">MRA</label>
+    <label><input type="checkbox" id="m_sglt2" data-k="meds.sglt2">SGLT2 inhibitor</label>
+    <label><input type="checkbox" id="m_statin" data-k="meds.statin">Statin</label>
+  </div>
+  <div id="survbox">
+    <h3>Survivorship risk inputs</h3>
+    <div class="grid">
+      <label class="f">CTRCD during treatment
+        <select id="ctrcdHx" data-k="ctrcdHx"><option value="none">None</option><option value="mildrec">Mild, recovered</option><option value="modsev">Moderate or severe, or symptomatic</option></select>
+      </label>
+      <label class="f">Chest radiotherapy, mean heart dose
+        <select id="mhd" data-k="mhd"><option value="none">None</option><option value="lt5">Under 5 Gy</option><option value="5">5 to 15 Gy</option><option value="15">15 to 25 Gy</option><option value="25">25 Gy or more</option></select>
+      </label>
+    </div>
+  </div>
+</section>
+
+<section id="cpbox">
+  <h2>Cardioprotection</h2>
+  <p class="hint" id="cphint"></p>
+  <div class="checks">
+    <label><input type="checkbox" id="cp_raas" data-k="cp.raas">ACE-I or ARB</label>
+    <label><input type="checkbox" id="cp_bb" data-k="cp.bb">Beta-blocker</label>
+    <label data-aconly><input type="checkbox" id="cp_statin" data-k="cp.statin">Atorvastatin 40 mg</label>
+    <label data-aconly><input type="checkbox" id="cp_dex" data-k="cp.dex">Ask oncology about dexrazoxane</label>
+    <label data-aconly><input type="checkbox" id="cp_lipo" data-k="cp.lipo">Ask oncology about liposomal doxorubicin</label>
+  </div>
+</section>
+
+<section>
+  <h2>Sources</h2>
+  <ol class="src">
+    <li>Lyon AR, et al. 2022 ESC Guidelines on cardio-oncology. Eur Heart J 2022;43:4229-4361. <a href="https://doi.org/10.1093/eurheartj/ehac244">doi:10.1093/eurheartj/ehac244</a>. CTRCD definitions, biomarker thresholds, doxorubicin-equivalence ratios, surveillance and management.</li>
+    <li>Lyon AR, et al. HFA-ICOS baseline risk proformas. Eur J Heart Fail 2020;22:1945-60. <a href="https://doi.org/10.1002/ejhf.1920">doi:10.1002/ejhf.1920</a>. Risk factor weights and tier rules (adopted as ESC 2022 Table 4).</li>
+    <li>Gent DG, Dobson R. The 2022 ESC cardio-oncology guidelines in focus. Eur Cardiol 2023;18:e16. <a href="https://doi.org/10.15420/ecr.2022.63">doi:10.15420/ecr.2022.63</a>; and J Clin Med 2023;12:2121 (<a href="https://doi.org/10.3390/jcm12062121">doi:10.3390/jcm12062121</a>). Reproduce the ESC surveillance schedules and CTRCD management used here.</li>
+    <li>FDA labels: Herceptin (revised 05/2026), Perjeta (04/2026), doxorubicin (04/2024), Ellence (03/2025). Hold, resume and monitoring criteria; cumulative-dose risk.</li>
+    <li>Neilan TG, et al. STOP-CA. JAMA 2023;330:528-36. <a href="https://doi.org/10.1001/jama.2023.11887">doi:10.1001/jama.2023.11887</a>. Hundley WG, et al. PREVENT. NEJM Evid 2022;1(9). <a href="https://doi.org/10.1056/EVIDoa2200097">doi:10.1056/EVIDoa2200097</a>.</li>
+    <li>Henriksen PA, et al. Cardiac CARE. Circulation 2023;148:1680-90. <a href="https://doi.org/10.1161/CIRCULATIONAHA.123.064274">doi</a>. Austin D, et al. PROACT. JACC CardioOncol 2024;6:684-96. <a href="https://doi.org/10.1016/j.jaccao.2024.07.010">doi</a>. Omland T, et al. PRADA II. Circulation 2025;152:1136-45. <a href="https://doi.org/10.1161/CIRCULATIONAHA.125.076616">doi</a>.</li>
+    <li>Negishi T, et al. SUCCOUR 3-year results. JACC Cardiovasc Imaging 2023;16:269-78. <a href="https://doi.org/10.1016/j.jcmg.2022.10.010">doi:10.1016/j.jcmg.2022.10.010</a>.</li>
+  </ol>
+  <p class="calls">Built-in judgment calls: NT-proBNP counts as a new rise when it crosses the threshold below from a lower baseline, or rises by the set percentage when baseline was already above it. The trastuzumab label's lower limit of normal is taken as 50%. Survivorship risk follows the ESC end-of-therapy categories for adults. Recommendation classes are not quoted. This is a drafting aid; check every bullet before signing.</p>
+</section>
+
+</div>
+
+<aside class="out">
+  <div class="card">
+    <div class="top"><h2>Assessment and plan</h2>
+      <div style="display:flex;gap:8px;align-items:center"><span id="copied" aria-live="polite"></span><button type="button" class="btn pri" id="copy">Copy for Epic</button></div>
+    </div>
+    <div class="sum" id="sum"></div>
+    <pre id="note"></pre>
+    <div class="opts">
+      <label><input type="checkbox" id="o_ev" data-k="evidence">Evidence notes</label>
+      <label><input type="checkbox" id="o_surv" data-k="surv">Surveillance schedule</label>
+      <label><input type="checkbox" id="o_uni" data-k="unicode">Symbols (≥, →, ²)</label>
+      <label>Bullet <select id="o_bul" data-k="bullet" style="width:auto;min-height:36px"><option value="•">•</option><option value="-">-</option></select></label>
+      <label>NT-proBNP threshold <input type="number" id="o_npuln" data-k="npUln" style="width:84px;min-height:36px"></label>
+      <label>Significant rise % <input type="number" id="o_nprise" data-k="npRise" style="width:72px;min-height:36px"></label>
+    </div>
+  </div>
+</aside>
+</main>
+<main id="tab-ici" hidden>
+<div id="iform">
+
+<section>
+  <h2>Visit and exposure</h2>
+  <div class="seg" data-iseg="setting">
+    <button type="button" data-v="suspected">Suspected, workup</button>
+    <button type="button" data-v="confirmed">Confirmed, acute management</button>
+    <button type="button" data-v="followup">Follow-up and rechallenge</button>
+  </div>
+  <h3>Checkpoint inhibitor regimen</h3>
+  <div class="seg" data-iseg="regimen">
+    <button type="button" data-v="pd1">Anti-PD-1/PD-L1 alone</button>
+    <button type="button" data-v="ctla4">CTLA-4 + PD-1</button>
+    <button type="button" data-v="lag3">Relatlimab + nivolumab</button>
+    <button type="button" data-v="combo">With chemo or targeted therapy</button>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <label class="f">Cancer (optional)
+      <select id="i_cancer" data-i="cancer"><option value="none">Not stated</option><option>melanoma</option><option>non-small cell lung cancer</option><option>small cell lung cancer</option><option>renal cell carcinoma</option><option>urothelial cancer</option><option>hepatocellular carcinoma</option><option>head and neck cancer</option><option>thymic tumor</option><option>other cancer</option></select>
+    </label>
+    <label class="f">Days from first dose<input type="number" id="i_days" data-i="days" inputmode="numeric" min="0"></label>
+    <label class="f">Doses received<input type="number" id="i_doses" data-i="doses" inputmode="numeric" min="0"></label>
+  </div>
+</section>
+
+<section>
+  <h2>Presentation</h2>
+  <h3>Symptoms</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="i_s_chest" data-i="sym.chest">Chest pain</label>
+    <label><input type="checkbox" id="i_s_dysp" data-i="sym.dysp">Dyspnea</label>
+    <label><input type="checkbox" id="i_s_palp" data-i="sym.palp">Palpitations</label>
+    <label><input type="checkbox" id="i_s_sync" data-i="sym.sync">Presyncope or syncope</label>
+    <label><input type="checkbox" id="i_s_fat" data-i="sym.fat">Fatigue</label>
+    <label><input type="checkbox" id="i_s_myal" data-i="sym.myal">Myalgia or proximal weakness</label>
+    <label><input type="checkbox" id="i_s_ocul" data-i="sym.ocul">Ptosis or diplopia</label>
+    <label><input type="checkbox" id="i_s_bulb" data-i="sym.bulb">Dysphagia or dysarthria</label>
+  </div>
+  <h3>Hemodynamics</h3>
+  <div class="seg" data-iseg="hemo">
+    <button type="button" data-v="stable">Stable</button>
+    <button type="button" data-v="hf">HF, stable</button>
+    <button type="button" data-v="vent">Needs NIV or ventilation</button>
+    <button type="button" data-v="shock">Shock</button>
+  </div>
+</section>
+
+<section>
+  <h2>Troponin and labs</h2>
+  <p class="hint">Enter values in ng/L in time order. With skeletal muscle involvement, hs-cTnI is the more cardiac-specific assay.</p>
+  <div class="seg" data-iseg="tropType">
+    <button type="button" data-v="tni">hs-cTnI</button>
+    <button type="button" data-v="tnt">hs-cTnT</button>
+  </div>
+  <div class="grid" style="margin-top:10px">
+    <label class="f">Assay upper limit (99th percentile, ng/L)<input type="number" id="i_tropUln" data-i="tropUln" inputmode="decimal" step="any"></label>
+    <label class="f">CK (U/L)<input type="number" id="i_ck" data-i="ck" inputmode="decimal" step="any"></label>
+    <label class="f">CK upper limit (U/L)<input type="number" id="i_ckUln" data-i="ckUln" inputmode="decimal" step="any"></label>
+    <label class="f">NT-proBNP (pg/mL)<input type="number" id="i_nt" data-i="nt" inputmode="decimal" step="any"></label>
+  </div>
+  <div class="scroll" style="margin-top:12px"><table style="min-width:360px">
+    <thead><tr><th style="width:50%">Time point</th><th>Troponin ng/L</th></tr></thead>
+    <tbody id="i_rows"></tbody>
+  </table></div>
+  <div class="rowbtns"><button type="button" class="btn" id="i_add">Add value</button><button type="button" class="btn" id="i_del">Remove last</button></div>
+  <div id="i_sparkwrap"><h3>Troponin trend (line marks the upper limit)</h3><div class="spark" id="i_spark" style="position:relative"></div></div>
+</section>
+
+<section>
+  <h2>ECG and imaging</h2>
+  <h3>ECG</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="i_e_cond" data-i="ecg.cond">New conduction disease (BBB, fascicular block, PR prolongation)</label>
+    <label><input type="checkbox" id="i_e_avb" data-i="ecg.avb">High-grade or complete AV block</label>
+    <label><input type="checkbox" id="i_e_va" data-i="ecg.va">Sustained VT or VF</label>
+    <label><input type="checkbox" id="i_e_nsvt" data-i="ecg.nsvt">NSVT or frequent ventricular ectopy</label>
+    <label><input type="checkbox" id="i_e_lowv" data-i="ecg.lowv">Low QRS voltage</label>
+    <label><input type="checkbox" id="i_e_st" data-i="ecg.st">New ST-T changes</label>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <label class="f">LVEF %<input type="number" id="i_lvef" data-i="lvef" inputmode="decimal" step="any"></label>
+    <label class="f">GLS % (optional)<input type="number" id="i_gls" data-i="gls" inputmode="decimal" step="any"></label>
+    <label class="f">CMR
+      <select id="i_cmr" data-i="cmr"><option value="nd">Not done</option><option value="pending">Pending</option><option value="diag">Meets modified Lake Louise</option><option value="suggestive">Suggestive, some criteria</option><option value="neg">No myocarditis</option></select>
+    </label>
+    <label class="f">Endomyocardial biopsy
+      <select id="i_emb" data-i="emb"><option value="nd">Not done</option><option value="pending">Pending</option><option value="pos">Infiltrates with myocyte loss</option><option value="neg">Negative</option></select>
+    </label>
+  </div>
+  <div class="checks" style="margin-top:8px">
+    <label><input type="checkbox" id="i_rwma" data-i="rwma">Regional WMA, non-Takotsubo pattern</label>
+    <label><input type="checkbox" id="i_lvDrop" data-i="lvDrop">LVEF lower than prior study</label>
+    <label><input type="checkbox" id="i_acsExcl" data-i="acsExcl">ACS and viral myocarditis excluded</label>
+  </div>
+</section>
+
+<section>
+  <h2>Overlap syndromes</h2>
+  <div class="grid">
+    <label class="f">Myositis
+      <select id="i_myositis" data-i="myositis"><option value="none">None</option><option value="poss">Possible (CK up or myalgia)</option><option value="conf">Confirmed</option></select>
+    </label>
+    <label class="f">Myasthenia gravis
+      <select id="i_mg" data-i="mg"><option value="none">None</option><option value="poss">Possible (ocular or bulbar signs)</option><option value="conf">Confirmed</option><option value="resp">With respiratory muscle weakness</option></select>
+    </label>
+  </div>
+  <div class="checks" style="margin-top:8px">
+    <label><input type="checkbox" id="i_o_hep" data-i="otherIrae.hep">Hepatitis</label>
+    <label><input type="checkbox" id="i_o_thy" data-i="otherIrae.thy">Thyroiditis</label>
+    <label><input type="checkbox" id="i_o_pneu" data-i="otherIrae.pneu">Pneumonitis</label>
+    <label><input type="checkbox" id="i_o_col" data-i="otherIrae.col">Colitis</label>
+    <label><input type="checkbox" id="i_thymoma" data-i="thymoma">Active thymoma</label>
+    <label><input type="checkbox" id="i_resp" data-i="resp">Low NIF or vital capacity</label>
+  </div>
+</section>
+
+<section id="i_txbox">
+  <h2>Treatment</h2>
+  <div class="checks">
+    <label id="i_empwrap"><input type="checkbox" id="i_empiric" data-i="empiric">High suspicion: start steroids before the workup is complete</label>
+    <label id="i_admitwrap"><input type="checkbox" id="i_admit" data-i="admit">Admit even if low risk</label>
+    <label><input type="checkbox" id="i_onSteroid" data-i="onSteroid">Already on pulse methylprednisolone</label>
+    <label><input type="checkbox" id="i_worse" data-i="worse">Clinically worsening on steroids</label>
+    <label><input type="checkbox" id="i_lowDoseOk" data-i="lowDoseOk">Smoldering case: oral prednisone instead of pulse</label>
+  </div>
+  <div class="grid" style="margin-top:10px">
+    <label class="f">Days of pulse steroid<input type="number" id="i_pulseDays" data-i="pulseDays" inputmode="numeric" min="0"></label>
+    <label class="f">Weight (kg)<input type="number" id="i_weight" data-i="weight" inputmode="decimal" step="any"></label>
+  </div>
+  <h3>Methylprednisolone pulse</h3>
+  <div class="seg" data-iseg="mpDose"><button type="button" data-v="1000">1000 mg daily</button><button type="button" data-v="500">500 mg daily</button></div>
+  <h3>Taper</h3>
+  <div class="seg" data-iseg="taper"><button type="button" data-v="esc">Slow, troponin-guided (ESC, about 17-20 weeks)</button><button type="button" data-v="short">4-6 weeks (ASCO, SITC, NCCN)</button></div>
+  <h3>Second-line agents to start (dosing and monitoring go in the note)</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="i_p_abat" data-i="plan2.abat">Abatacept</label>
+    <label><input type="checkbox" id="i_p_rux" data-i="plan2.rux">Ruxolitinib</label>
+    <label><input type="checkbox" id="i_p_mmf" data-i="plan2.mmf">Mycophenolate mofetil</label>
+    <label><input type="checkbox" id="i_p_ivig" data-i="plan2.ivig">IVIG</label>
+    <label><input type="checkbox" id="i_p_plex" data-i="plan2.plex">Plasma exchange</label>
+    <label><input type="checkbox" id="i_p_atg" data-i="plan2.atg">Anti-thymocyte globulin</label>
+    <label><input type="checkbox" id="i_p_toci" data-i="plan2.toci">Tocilizumab</label>
+    <label><input type="checkbox" id="i_p_alem" data-i="plan2.alem">Alemtuzumab</label>
+    <label><input type="checkbox" id="i_p_tofa" data-i="plan2.tofa">Tofacitinib</label>
+    <label><input type="checkbox" id="i_p_ifx" data-i="plan2.ifx">Infliximab (avoid in heart failure)</label>
+  </div>
+  <p class="hint">Leave these blank in a severe or steroid-refractory case and the note plans abatacept with ruxolitinib.</p>
+  <h3>Second-line agents already given</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="i_g_abat" data-i="second.abat">Abatacept</label>
+    <label><input type="checkbox" id="i_g_rux" data-i="second.rux">Ruxolitinib</label>
+    <label><input type="checkbox" id="i_g_mmf" data-i="second.mmf">Mycophenolate</label>
+    <label><input type="checkbox" id="i_g_ivig" data-i="second.ivig">IVIG</label>
+    <label><input type="checkbox" id="i_g_plex" data-i="second.plex">Plasma exchange</label>
+    <label><input type="checkbox" id="i_g_atg" data-i="second.atg">Anti-thymocyte globulin</label>
+    <label><input type="checkbox" id="i_g_toci" data-i="second.toci">Tocilizumab</label>
+  </div>
+</section>
+
+<section id="i_fubox">
+  <h2>Follow-up and rechallenge</h2>
+  <h3>Index event</h3>
+  <div class="seg" data-iseg="indexSev"><button type="button" data-v="smoldering">Smoldering</button><button type="button" data-v="nonsevere">Non-severe</button><button type="button" data-v="severe">Severe</button></div>
+  <div class="grid" style="margin-top:10px">
+    <label class="f">Current prednisone (mg/day)<input type="number" id="i_predNow" data-i="predNow" inputmode="decimal" step="any"></label>
+    <label class="f">Follow-up CMR
+      <select id="i_cmrRes" data-i="cmrRes"><option value="nd">Not yet</option><option value="edema">Persistent edema</option><option value="lge">Edema resolved, LGE remains</option><option value="normal">Normal</option></select>
+    </label>
+  </div>
+  <div class="checks" style="margin-top:8px">
+    <label><input type="checkbox" id="i_offIS" data-i="offIS">Off all immunosuppression</label>
+    <label><input type="checkbox" id="i_lvRecovered" data-i="lvRecovered">LVEF recovered</label>
+    <label><input type="checkbox" id="i_indexOverlap" data-i="indexOverlap">Index event had myositis or myasthenia</label>
+    <label><input type="checkbox" id="i_oncNeed" data-i="oncNeed">Oncology: no equally effective non-ICI option</label>
+  </div>
+  <h3>Rechallenge being considered</h3>
+  <div class="seg" data-iseg="rechal"><button type="button" data-v="yes">Yes</button><button type="button" data-v="no">No</button></div>
+</section>
+
+<section>
+  <h2>Sources for this tab</h2>
+  <ol class="src">
+    <li>Herrmann J, et al. IC-OS consensus definitions of cardiovascular toxicities. Eur Heart J 2022;43:280-99. <a href="https://doi.org/10.1093/eurheartj/ehab674">doi:10.1093/eurheartj/ehab674</a>. Diagnostic criteria, severity, steroid-refractory and recovery definitions (adopted by the 2022 ESC guideline).</li>
+    <li>Lyon AR, et al. 2022 ESC cardio-oncology guideline, as summarized by Raschi E, et al. Drug Saf 2023;46:819-33 (<a href="https://doi.org/10.1007/s40264-023-01320-5">doi</a>) and Palaskas NL, et al. JACC CardioOncol 2024;6:800-3 (<a href="https://doi.org/10.1016/j.jaccao.2024.07.002">doi</a>). ICI hold, methylprednisolone 500-1000 mg, oral prednisolone 1 mg/kg, taper, surveillance before doses 2 to 4, rechallenge after multidisciplinary discussion; comparison with ASCO, SITC and NCCN.</li>
+    <li>Salem JE, et al. Abatacept, ruxolitinib and respiratory muscle screening. Cancer Discov 2023;13:1100-15. <a href="https://doi.org/10.1158/2159-8290.CD-22-1180">doi:10.1158/2159-8290.CD-22-1180</a>. Salem JE. ICI myocarditis and myotoxicity. Circulation 2026;154:863-71. <a href="https://doi.org/10.1161/CIRCULATIONAHA.126.081201">doi</a>.</li>
+    <li>Chen YC, et al. International ICI Myocarditis Registry, LVEF and outcomes. JACC CardioOncol 2025;7:234-48. <a href="https://doi.org/10.1016/j.jaccao.2025.01.020">doi:10.1016/j.jaccao.2025.01.020</a>.</li>
+    <li>Zhang J, et al. Rechallenge after ICI myocarditis. J Immunother Cancer 2026;14(5). <a href="https://doi.org/10.1136/jitc-2025-014290">doi:10.1136/jitc-2025-014290</a>.</li>
+    <li>ATRIUM, abatacept vs placebo in ICI myocarditis: <a href="https://clinicaltrials.gov/study/NCT05335928">NCT05335928</a> (recruiting; WVU Morgantown listed as a site, record verified 08/2026).</li>
+  </ol>
+  <p class="calls">Built-in judgment calls: steroid-refractory is flagged when, after 3 or more days of pulse steroids, troponin is rising or still at least 50% of peak, or the patient is worsening. Low-risk suspected cases are admitted by default. Rechallenge advice prefers anti-PD-1/PD-L1 monotherapy and repeats ECG and troponin before each of the first 4 doses. This is a drafting aid; check every bullet before signing.</p>
+</section>
+</div>
+
+<aside class="out">
+  <div class="card">
+    <div class="top"><h2>Assessment and plan</h2>
+      <div style="display:flex;gap:8px;align-items:center"><span id="i_copied" aria-live="polite"></span><button type="button" class="btn pri" id="i_copy">Copy for Epic</button></div>
+    </div>
+    <div class="sum" id="i_sum"></div>
+    <pre id="i_note"></pre>
+    <div class="opts">
+      <label><input type="checkbox" id="io_ev" data-i="evidence">Evidence notes</label>
+      <label><input type="checkbox" id="io_atr" data-i="atrium">ATRIUM screening line</label>
+      <label><input type="checkbox" id="io_dose" data-i="dosing">Dosing and monitoring</label>
+      <label><input type="checkbox" id="io_uni" data-i="unicode">Symbols (≥, →)</label>
+      <label>Bullet <select id="io_bul" data-i="bullet" style="width:auto;min-height:36px"><option value="•">•</option><option value="-">-</option></select></label>
+    </div>
+  </div>
+</aside>
+</main>
+
+
+<script>
+/* Cardio-oncology A&P engine: pure functions, no DOM, no storage, no network. */
+var CO = (function () {
+  'use strict';
+
+  // 2022 ESC cardio-oncology guideline, anthracycline doxorubicin-equivalence ratios
+  var FACTOR = { doxorubicin: 1, epirubicin: 0.8, daunorubicin: 0.6, idarubicin: 5, mitoxantrone: 10.5 };
+
+  var REGIMENS = [
+    { id: 'ac', name: 'AC: doxorubicin 60 mg/m2 every 2-3 weeks', drug: 'doxorubicin', dose: 60, cycles: 4, short: 'AC' },
+    { id: 'tac', name: 'TAC: doxorubicin 50 mg/m2', drug: 'doxorubicin', dose: 50, cycles: 6, short: 'TAC' },
+    { id: 'ec90', name: 'EC: epirubicin 90 mg/m2', drug: 'epirubicin', dose: 90, cycles: 4, short: 'EC (epirubicin 90)' },
+    { id: 'ec100', name: 'EC: epirubicin 100 mg/m2', drug: 'epirubicin', dose: 100, cycles: 4, short: 'EC (epirubicin 100)' },
+    { id: 'fec100', name: 'FEC-100: epirubicin 100 mg/m2', drug: 'epirubicin', dose: 100, cycles: 3, short: 'FEC-100' },
+    { id: 'rchop', name: 'R-CHOP: doxorubicin 50 mg/m2', drug: 'doxorubicin', dose: 50, cycles: 6, short: 'R-CHOP' },
+    { id: 'polarchp', name: 'Pola-R-CHP: doxorubicin 50 mg/m2', drug: 'doxorubicin', dose: 50, cycles: 6, short: 'Pola-R-CHP' },
+    { id: 'abvd', name: 'ABVD: doxorubicin 25 mg/m2 days 1 and 15 (50 per cycle)', drug: 'doxorubicin', dose: 50, cycles: 6, short: 'ABVD' },
+    { id: 'aavd', name: 'A+AVD: doxorubicin 25 mg/m2 days 1 and 15 (50 per cycle)', drug: 'doxorubicin', dose: 50, cycles: 6, short: 'A+AVD' },
+    { id: 'beacopp', name: 'Escalated BEACOPP: doxorubicin 35 mg/m2', drug: 'doxorubicin', dose: 35, cycles: 4, short: 'escalated BEACOPP' },
+    { id: 'epoch', name: 'DA-EPOCH-R: doxorubicin 10 mg/m2/day x4 at level 1 (40 per cycle)', drug: 'doxorubicin', dose: 40, cycles: 6, short: 'DA-EPOCH-R', note: 'dose-adjusted; edit dose per cycle to the levels given' },
+    { id: 'dox75', name: 'Doxorubicin 75 mg/m2 (sarcoma, alone or with ifosfamide)', drug: 'doxorubicin', dose: 75, cycles: 6, short: 'doxorubicin 75 mg/m2' },
+    { id: 'dauno60', name: '7+3: daunorubicin 60 mg/m2 x3 days (180 per course)', drug: 'daunorubicin', dose: 180, cycles: 1, short: '7+3 (daunorubicin 60 x3)' },
+    { id: 'dauno90', name: '7+3: daunorubicin 90 mg/m2 x3 days (270 per course)', drug: 'daunorubicin', dose: 270, cycles: 1, short: '7+3 (daunorubicin 90 x3)' },
+    { id: 'ida', name: '7+3: idarubicin 12 mg/m2 x3 days (36 per course)', drug: 'idarubicin', dose: 36, cycles: 1, short: '7+3 (idarubicin 12 x3)' },
+    { id: 'custom', name: 'Other: choose drug and dose', drug: 'doxorubicin', dose: 60, cycles: 4, short: 'anthracycline' }
+  ];
+
+  var THERAPY = {
+    ac: { label: 'anthracycline', ac: true, her2: false },
+    her2: { label: 'HER2-targeted therapy', ac: false, her2: true },
+    seq: { label: 'anthracycline followed by HER2-targeted therapy', ac: true, her2: true },
+    conc: { label: 'concurrent anthracycline and HER2-targeted therapy', ac: true, her2: true }
+  };
+
+  var HER2_AGENTS = { tras: 'trastuzumab', pert: 'pertuzumab', tdm1: 'trastuzumab emtansine', tdxd: 'trastuzumab deruxtecan' };
+
+  function num(v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(String(v).replace(',', '.'));
+    return isFinite(n) ? n : null;
+  }
+  function r1(x) { return Math.round(x * 10) / 10; }
+  function fmt(x) { return (Math.round(x * 10) / 10).toString(); }
+
+  function regimenById(id) {
+    for (var i = 0; i < REGIMENS.length; i++) if (REGIMENS[i].id === id) return REGIMENS[i];
+    return REGIMENS[0];
+  }
+
+  /* ---------- exposure ---------- */
+  function exposure(s) {
+    var reg = regimenById(s.regimen);
+    var drug = s.regimen === 'custom' ? (s.customDrug || 'doxorubicin') : reg.drug;
+    var dose = num(s.dosePerCycle); if (dose === null) dose = reg.dose;
+    var cyc = num(s.cyclesPlanned); if (cyc === null) cyc = reg.cycles;
+    var rec = num(s.cyclesReceived);
+    var f = FACTOR[drug];
+    var prior = num(s.priorDE) || 0;
+    var perCycleDE = dose * f;
+    var plannedDE = perCycleDE * cyc;
+    var receivedDE = rec === null ? null : perCycleDE * Math.max(rec, 0);
+    var lifetimePlanned = plannedDE + prior;
+    var lifetimeReceived = receivedDE === null ? null : receivedDE + prior;
+    // Cycle at which the course (plus prior exposure) first reaches 250 mg/m2 DE
+    var cycleAt250 = null;
+    if (perCycleDE > 0) {
+      var need = Math.ceil((250 - prior) / perCycleDE - 1e-9);
+      if (prior >= 250) cycleAt250 = 0; else if (need <= cyc) cycleAt250 = need;
+    }
+    return {
+      reg: reg, drug: drug, dose: dose, cycles: cyc, received: rec, factor: f,
+      drugTotal: dose * cyc, perCycleDE: r1(perCycleDE), plannedDE: r1(plannedDE),
+      receivedDE: receivedDE === null ? null : r1(receivedDE), prior: prior,
+      lifetimePlanned: r1(lifetimePlanned), lifetimeReceived: lifetimeReceived === null ? null : r1(lifetimeReceived),
+      cycleAt250: cycleAt250
+    };
+  }
+
+  /* ---------- HFA-ICOS (Lyon 2020 EJHF; ESC 2022 Table 4) ---------- */
+  // weight: 'VH' | 'H' | 2 (medium2) | 1 (medium1)
+  function hfaIcos(s, table, ex) {
+    var rf = s.rf || {};
+    var base = s.rows && s.rows[0] ? s.rows[0] : {};
+    var lvef = num(base.lvef);
+    var nt = num(base.nt);
+    var npThr = num(s.npUln) || 125;
+    var tropElev = base.trop === 'elev' || base.trop === 'rise';
+    var ntElev = nt !== null && nt >= npThr;
+    var hasPriorAC = (num(s.priorDE) || 0) > 0 || rf.priorAC;
+    var f = [];
+    function add(cond, label, w) { if (cond) f.push({ label: label, w: w }); }
+    if (table === 'ac') {
+      add(rf.hf, 'prior HF, cardiomyopathy or CTRCD', 'VH');
+      add(rf.vhd, 'severe valvular heart disease', 'H');
+      add(rf.cad, 'prior MI or coronary revascularization', 'H');
+      add(rf.angina, 'stable angina', 'H');
+      add(lvef !== null && lvef < 50, 'baseline LVEF <50%', 'H');
+      add(lvef !== null && lvef >= 50 && lvef < 55, 'borderline LVEF 50-54%', 2);
+      add(tropElev, 'elevated baseline troponin', 1);
+      add(ntElev, 'elevated baseline NT-proBNP', 1);
+      add(s.age === '80', 'age 80 or older', 'H');
+      add(s.age === '65', 'age 65-79', 2);
+      add(rf.htn, 'hypertension', 1);
+      add(rf.dm, 'diabetes', 1);
+      add(rf.ckd, 'CKD (eGFR <60)', 1);
+      add(hasPriorAC, 'previous anthracycline exposure', 'H');
+      add(rf.rt, 'prior radiotherapy to left chest or mediastinum', 'H');
+      add(rf.chemo, 'previous non-anthracycline chemotherapy', 1);
+      add(rf.smoke, 'current or significant smoking history', 1);
+      add(rf.obese, 'obesity (BMI >30)', 1);
+    } else {
+      add(rf.hf, 'prior HF, cardiomyopathy or CTRCD', 'VH');
+      add(rf.trasTox, 'prior trastuzumab cardiotoxicity', 'VH');
+      add(rf.cad, 'prior MI or coronary revascularization', 'H');
+      add(rf.angina, 'stable angina', 'H');
+      add(rf.vhd, 'severe valvular heart disease', 'H');
+      add(lvef !== null && lvef < 50, 'baseline LVEF <50%', 'H');
+      add(lvef !== null && lvef >= 50 && lvef < 55, 'borderline LVEF 50-54%', 2);
+      add(rf.arrh, 'arrhythmia (AF, flutter, VT or VF)', 2);
+      add(tropElev, 'elevated baseline troponin', 2);
+      add(ntElev, 'elevated baseline NT-proBNP', 2);
+      add(s.age === '80', 'age 80 or older', 'H');
+      add(s.age === '65', 'age 65-79', 2);
+      add(rf.htn, 'hypertension', 1);
+      add(rf.dm, 'diabetes', 1);
+      add(rf.ckd, 'CKD (eGFR <60)', 1);
+      add(s.therapy === 'seq', 'anthracycline before HER2 therapy in this regimen', 1);
+      add(s.therapy === 'conc', 'concurrent anthracycline and HER2 therapy', 'H');
+      add(hasPriorAC, 'prior (remote) anthracycline exposure', 2);
+      add(rf.rt, 'prior radiotherapy to left chest or mediastinum', 2);
+      add(rf.smoke, 'current or significant smoking history', 1);
+      add(rf.obese, 'obesity (BMI >30)', 1);
+    }
+    var pts = 0, vh = false, h = false;
+    f.forEach(function (x) { if (x.w === 'VH') vh = true; else if (x.w === 'H') h = true; else pts += x.w; });
+    var tier = vh ? 'very high' : h ? 'high' : pts >= 5 ? 'high' : pts >= 2 ? 'moderate' : 'low';
+    return { tier: tier, points: pts, factors: f, table: table };
+  }
+
+  function tierRank(t) { return { low: 0, moderate: 1, high: 2, 'very high': 3 }[t]; }
+  function hiTier(t) { return t === 'high' || t === 'very high'; }
+
+  function factorText(r) {
+    if (!r.factors.length) return 'no risk factors';
+    return r.factors.map(function (x) {
+      return x.label + ' [' + (x.w === 'VH' ? 'very high' : x.w === 'H' ? 'high' : 'M' + x.w) + ']';
+    }).join(', ');
+  }
+
+  /* ---------- measurements and CTRCD ---------- */
+  function trend(s) {
+    var rows = (s.rows || []).filter(function (r) { return r; });
+    var base = rows[0] || {};
+    var cur = rows.length > 1 ? rows[rows.length - 1] : null;
+    var bL = num(base.lvef), bG = num(base.gls), bN = num(base.nt);
+    var out = { base: base, cur: cur, bL: bL, bG: bG, bN: bN, rows: rows };
+    if (!cur) return out;
+    var cL = num(cur.lvef), cG = num(cur.gls), cN = num(cur.nt);
+    out.cL = cL; out.cG = cG; out.cN = cN;
+    if (bL !== null && cL !== null) out.dL = r1(bL - cL); // positive = decline
+    if (bG !== null && cG !== null && Math.abs(bG) > 0) out.relG = r1((Math.abs(bG) - Math.abs(cG)) / Math.abs(bG) * 100);
+    var npThr = num(s.npUln) || 125;
+    var riseThr = num(s.npRise); if (riseThr === null) riseThr = 30;
+    out.npSeries = rows.map(function (r) { return num(r.nt); }).filter(function (x) { return x !== null; });
+    out.npRise = false;
+    if (cN !== null) {
+      if (cN >= npThr && (bN === null || bN < npThr)) out.npRise = true;
+      else if (bN !== null && bN >= npThr && cN >= bN * (1 + riseThr / 100)) out.npRise = true;
+      if (bN !== null && bN > 0) out.npPct = Math.round((cN - bN) / bN * 100);
+    }
+    var bT = base.trop || 'nd', cT = cur.trop || 'nd';
+    out.tropRise = (cT === 'elev' && bT !== 'elev' && bT !== 'rise') || cT === 'rise';
+    out.tropPersist = cT === 'elev' && (bT === 'elev' || bT === 'rise');
+    out.glsFlag = out.relG !== undefined && out.relG > 15;
+    out.bio = out.npRise || out.tropRise;
+    return out;
+  }
+
+  var SYMPT = {
+    none: null, nonspecific: null,
+    mild: { grade: 'mild', text: 'mild HF symptoms, no intensification of therapy needed' },
+    moderate: { grade: 'moderate', text: 'needs outpatient intensification of diuretic and HF therapy' },
+    severe: { grade: 'severe', text: 'HF hospitalization' },
+    vsevere: { grade: 'very severe', text: 'needs inotropes, mechanical support or transplant evaluation' }
+  };
+
+  function classify(s, t) {
+    var sym = SYMPT[s.symptoms || 'none'];
+    if (sym) return { type: 'symptomatic', grade: sym.grade, why: sym.text };
+    if (t.cL === undefined || t.cL === null) {
+      if (t.glsFlag || t.bio) return { type: 'asymptomatic', grade: 'mild', why: 'no current LVEF entered; GLS or biomarker change present', partial: true };
+      return { type: 'none', grade: null, why: 'no current LVEF entered', partial: true };
+    }
+    var cL = t.cL, dL = t.dL;
+    if (t.bL !== null && t.bL < 50) {
+      // Definitions assume normal baseline; still grade, flag it
+    }
+    if (cL < 40 && (t.bL === null || t.bL >= 40)) return { type: 'asymptomatic', grade: 'severe', why: 'new LVEF reduction to <40%' };
+    if (cL < 40) return { type: 'asymptomatic', grade: 'severe', why: 'LVEF <40% (baseline also <40%)', preexist: true };
+    if (cL < 50) {
+      if (dL !== undefined && dL >= 10) return { type: 'asymptomatic', grade: 'moderate', why: 'new LVEF reduction by ' + fmt(dL) + ' points to 40-49%' };
+      if (dL !== undefined && dL > 0 && (t.glsFlag || t.bio)) return { type: 'asymptomatic', grade: 'moderate', why: 'new LVEF reduction by <10 points to 40-49% with ' + (t.glsFlag ? 'relative GLS decline >15%' : 'a new biomarker rise') };
+      return { type: 'indeterminate', grade: null, why: 'LVEF 40-49% without a qualifying decline from baseline' };
+    }
+    if (t.glsFlag || t.bio) {
+      var w = [];
+      if (t.glsFlag) w.push('relative GLS decline >15%');
+      if (t.tropRise) w.push('new troponin rise');
+      if (t.npRise) w.push('new NT-proBNP rise');
+      return { type: 'asymptomatic', grade: 'mild', why: 'LVEF ' + fmt(cL) + '%, still 50% or higher, with ' + w.join(' and ') };
+    }
+    return { type: 'none', grade: null, why: 'no CTRCD criteria met' };
+  }
+
+  /* ---------- FDA label checks (HER2) ---------- */
+  function labelChecks(s, t) {
+    var out = [];
+    if (t.cL === undefined || t.cL === null || t.dL === undefined) return out;
+    var ag = s.her2Agents || {};
+    var lln = 50;
+    if (ag.tras || ag.pert) {
+      var hold = t.dL >= 16 || (t.cL < lln && t.dL >= 10);
+      if (hold) out.push({ agent: 'trastuzumab', met: true, text: 'trastuzumab hold criterion met (' + (t.dL >= 16 ? 'absolute LVEF decline >=16 points' : 'LVEF below 50% with decline >=10 points') + '): withhold >=4 weeks, resume if LVEF normalizes within 4-8 weeks with decline <=15 points, discontinue if persistent >8 weeks or held >3 times' });
+      else if (t.dL >= 10 || t.cL < 50) out.push({ agent: 'trastuzumab', met: false, text: 'trastuzumab hold criteria not met (needs decline >=16 points, or LVEF below normal with decline >=10)' });
+    }
+    if (ag.pert) {
+      var met;
+      if (s.her2Setting === 'metastatic') met = t.cL < 40 || (t.cL <= 45 && t.dL >= 10);
+      else met = t.cL < 50 && t.dL >= 10;
+      if (met) out.push({ agent: 'pertuzumab', met: true, text: 'pertuzumab hold criterion met (' + (s.her2Setting === 'metastatic' ? 'metastatic: LVEF <40%, or 40-45% with fall >=10 points' : 'early breast cancer: LVEF <50% with fall >=10 points') + '): withhold >=3 weeks' });
+    }
+    return out;
+  }
+
+  /* ---------- end-of-therapy (survivor) risk, ESC 2022 ---------- */
+  function survivorRisk(s, risks, ex) {
+    var de = ex ? (ex.lifetimeReceived !== null ? ex.lifetimeReceived : ex.lifetimePlanned) : 0;
+    var mhd = s.mhd || 'none';
+    var base = 'low';
+    risks.forEach(function (r) { if (tierRank(r.tier) > tierRank(base)) base = r.tier; });
+    var ctrcd = s.ctrcdHx || 'none';
+    var RANK = { 'low': 0, 'moderate': 1, 'late high': 2, 'high': 3, 'very high': 4 };
+    var hits = [];
+    function hit(c, tn, w) { if (c) hits.push({ t: tn, w: w }); }
+    hit(de >= 400, 'very high', 'doxorubicin-equivalent ' + fmt(de) + ' mg/m2');
+    hit(mhd === '25', 'very high', 'mean heart dose 25 Gy or more');
+    hit(base === 'very high', 'very high', 'very high baseline risk');
+    hit(de >= 250 && de < 400, 'high', 'doxorubicin-equivalent ' + fmt(de) + ' mg/m2');
+    hit(base === 'high', 'high', 'high baseline risk');
+    hit(ctrcd === 'modsev', 'high', 'moderate or severe CTRCD during treatment');
+    hit(mhd === '15', 'late high', 'mean heart dose 15-25 Gy');
+    hit(mhd === '5' && de > 100, 'late high', 'mean heart dose 5-15 Gy with doxorubicin-equivalent >100 mg/m2');
+    hit(de >= 100 && de < 250, 'moderate', 'doxorubicin-equivalent ' + fmt(de) + ' mg/m2');
+    hit(base === 'moderate', 'moderate', 'moderate baseline risk');
+    hit(mhd === '5' && de <= 100, 'moderate', 'mean heart dose 5-15 Gy');
+    hit(mhd === 'lt5' && de > 100, 'moderate', 'mean heart dose <5 Gy with doxorubicin-equivalent >100 mg/m2');
+    var tier = 'low';
+    hits.forEach(function (h) { if (RANK[h.t] > RANK[tier]) tier = h.t; });
+    var why = hits.filter(function (h) { return h.t === tier; }).map(function (h) { return h.w; });
+    if (tier === 'low') why = [ctrcd === 'mildrec' ? 'mild CTRCD that recovered' : 'low baseline risk', 'doxorubicin-equivalent ' + fmt(de) + ' mg/m2'];
+    return { tier: tier, why: why };
+  }
+
+  /* ---------- surveillance text (ESC 2022 Figures 10 and 11 as reproduced) ---------- */
+  function acSurveillance(tier, ex) {
+    var at250 = '';
+    if (ex && ex.cycleAt250 !== null && ex.cycleAt250 > 0) at250 = ' (reached after cycle ' + ex.cycleAt250 + ')';
+    else if (ex && ex.cycleAt250 === null) at250 = ' (not reached with this plan)';
+    if (tier === 'low') return 'TTE at baseline, after the cycle that reaches 250 mg/m2 doxorubicin-equivalent' + at250 + ', and 12 months after the final cycle; NT-proBNP and troponin at baseline, and every 2 cycles plus within 3 months after the final cycle if the cumulative dose reaches 250 mg/m2';
+    if (tier === 'moderate') return 'TTE at baseline, after the cycle that reaches 250 mg/m2 doxorubicin-equivalent' + at250 + ', and 12 months after the final cycle; NT-proBNP and troponin at baseline, every 2 cycles, and within 3 months after the final cycle';
+    return 'TTE at baseline, every 2 cycles, within 3 months after the final cycle, and at 12 months; NT-proBNP and troponin at baseline, before every cycle, and at 3 and 12 months after the final cycle';
+  }
+  function her2Surveillance(tier, setting, priorAC) {
+    var t;
+    if (setting === 'metastatic') {
+      t = hiTier(tier) ? 'TTE every 2-3 cycles, depending on absolute risk' : 'TTE every 3 months in year 1, then every 6 months if asymptomatic with no cardiotoxicity';
+    } else if (hiTier(tier)) {
+      t = 'TTE every 2-3 cycles (at least every 3 months) and within 12 months after the final cycle; NT-proBNP and troponin every 2-3 cycles and at 3 and 12 months after';
+    } else if (tier === 'moderate') {
+      t = 'TTE every 3 months and within 12 months after the final cycle; NT-proBNP and troponin at baseline, every 3 months, and 12 months after';
+    } else {
+      t = 'TTE every 3 months (every 4 months may suffice if the 3-month study is normal and the patient is asymptomatic) and within 12 months after the final cycle; NT-proBNP and troponin at baseline, every 3 months, and 12 months after';
+    }
+    if (priorAC && !hiTier(tier) && setting !== 'metastatic') t += '; troponin after anthracycline and before starting HER2 therapy';
+    return t;
+  }
+
+  /* ---------- text helpers ---------- */
+  function meds(s) { return s.meds || {}; }
+  function acearb(s) { return meds(s).raas ? 'continue and up-titrate ACE-I/ARB' : 'start ACE-I or ARB'; }
+  function bb(s) { return meds(s).bb ? 'continue and up-titrate beta-blocker' : 'start beta-blocker'; }
+
+  function pair(s, j) {
+    var m = meds(s);
+    if (m.raas && m.bb) return 'up-titrate current ACE-I/ARB ' + j + ' beta-blocker';
+    if (m.raas) return 'up-titrate current ACE-I/ARB ' + j + ' start a beta-blocker';
+    if (m.bb) return 'up-titrate current beta-blocker ' + j + ' start an ACE-I or ARB';
+    return 'start an ACE-I or ARB ' + j + ' a beta-blocker';
+  }
+  function gdmtText(s, lvef) {
+    var m = meds(s);
+    var parts = [];
+    if (lvef !== null && lvef !== undefined && lvef <= 40) {
+      parts.push(m.raas ? 'ACE-I/ARB/ARNI (consider ARNI)' : 'ARNI or ACE-I/ARB');
+      parts.push('evidence-based beta-blocker'); parts.push('MRA'); parts.push('SGLT2 inhibitor');
+      return 'GDMT for HFrEF per ESC 2021/2023 and AHA/ACC/HFSA 2022 HF guidelines: ' + parts.join(', ') + ', as BP, potassium and renal function allow' + (m.mra || m.sglt2 ? '; continue current agents' : '');
+    }
+    return pair(s, 'and') + ', titrated as BP and heart rate allow; add SGLT2 inhibitor and diuretic as needed for symptoms and congestion';
+  }
+
+  var EV = {
+    statin: 'Statin evidence since 2022 is mixed: STOP-CA (lymphoma) halved LVEF decline >=10 points to <55% (9% vs 22%), while PREVENT (mostly breast) found no LVEF effect.',
+    raasbb: 'Prevention trials of RAAS blockade, beta-blockers or ARNI since 2022 (Cardiac CARE, PROACT, PRADA II) were neutral on LVEF, which is why this is reserved for high and very high risk.',
+    succour: 'SUCCOUR 3-year: GLS-guided cardioprotection gave the same 3-year LVEF as EF-guided care, so an isolated GLS change supports closer follow-up rather than stopping cancer therapy.'
+  };
+
+  /* ---------- build A&P ---------- */
+  function build(s) {
+    var th = THERAPY[s.therapy] || THERAPY.ac;
+    var ex = th.ac ? exposure(s) : null;
+    var risks = [];
+    if (th.ac) risks.push(hfaIcos(s, 'ac', ex));
+    if (th.her2) risks.push(hfaIcos(s, 'her2', ex));
+    var t = trend(s);
+    var cls = s.visit === 'followup' ? classify(s, t) : null;
+    var labels = s.visit === 'followup' && th.her2 ? labelChecks(s, t) : [];
+    var L = [];
+    var evid = s.evidence !== false;
+    var cancer = s.cancer && s.cancer !== 'none' ? ' (' + s.cancer + ')' : '';
+    var her2Names = Object.keys(s.her2Agents || {}).filter(function (k) { return s.her2Agents[k]; }).map(function (k) { return HER2_AGENTS[k]; });
+    var her2Label = her2Names.length ? her2Names.join(' + ') : 'HER2-targeted therapy';
+    var regText = '';
+    if (ex) {
+      var nm = ex.reg.id === 'custom' ? ex.drug + ' ' + fmt(ex.dose) + ' mg/m2' : ex.reg.short;
+      regText = nm + (ex.cycles === 1 && ex.reg.id !== 'custom' ? '' : ' x' + fmt(ex.cycles));
+    }
+    var thText = s.therapy === 'ac' ? regText
+      : s.therapy === 'her2' ? her2Label
+      : s.therapy === 'seq' ? regText + ' followed by ' + her2Label
+      : regText + ' with concurrent ' + her2Label;
+
+    function riskLine() {
+      return risks.map(function (r) {
+        return r.tier.toUpperCase() + (risks.length > 1 ? (r.table === 'ac' ? ' for anthracycline' : ' for HER2 therapy') : '') +
+          (r.factors.length ? ': ' + factorText(r) + (r.points && !r.factors.some(function (x) { return x.w === 'H' || x.w === 'VH'; }) ? '; ' + r.points + ' points' : '') : ': no risk factors');
+      }).join('. ');
+    }
+    var topTier = 'low';
+    risks.forEach(function (r) { if (tierRank(r.tier) > tierRank(topTier)) topTier = r.tier; });
+    var acRisk = risks.filter(function (r) { return r.table === 'ac'; })[0];
+    var h2Risk = risks.filter(function (r) { return r.table === 'her2'; })[0];
+
+    function exposureLine(phase) {
+      if (!ex) return null;
+      var bits = [];
+      var conv = ex.drug === 'doxorubicin' ? '' : ' (' + ex.drug + ' ' + fmt(ex.drugTotal) + ' mg/m2 x ' + ex.factor + ')';
+      if (phase === 'baseline') {
+        bits.push('planned ' + regText + ': doxorubicin-equivalent ' + fmt(ex.plannedDE) + ' mg/m2' + conv);
+      } else {
+        var rec = ex.received;
+        if (rec !== null) bits.push(regText.replace(/ x[\d.]+$/, '') + ': ' + fmt(rec) + ' of ' + fmt(ex.cycles) + ' cycles received, doxorubicin-equivalent ' + fmt(ex.receivedDE) + ' mg/m2 to date (planned ' + fmt(ex.plannedDE) + ')');
+        else bits.push(regText + ': doxorubicin-equivalent ' + fmt(ex.plannedDE) + ' mg/m2' + conv);
+      }
+      if (ex.prior > 0) bits.push('prior exposure ' + fmt(ex.prior) + ' mg/m2, lifetime ' + fmt(phase === 'baseline' || ex.lifetimeReceived === null ? ex.lifetimePlanned : ex.lifetimeReceived) + ' mg/m2');
+      var life = phase === 'baseline' || ex.lifetimeReceived === null ? ex.lifetimePlanned : ex.lifetimeReceived;
+      var lifeP = ex.lifetimePlanned;
+      var pre = phase === 'baseline' ? '' : 'planned total ';
+      if (lifeP >= 250) bits.push(pre + 'at or above the 250 mg/m2 doxorubicin-equivalent level the 2022 ESC guideline treats as higher risk');
+      else bits.push(pre + 'below the 250 mg/m2 level the 2022 ESC guideline treats as higher risk');
+      if (ex.drug === 'doxorubicin' && lifeP >= 300) {
+        var b = lifeP >= 500 ? '6-20% at 500' : lifeP >= 450 ? '5-8% at 450' : lifeP >= 400 ? '3-5% at 400' : '1-2% at 300';
+        bits.push('doxorubicin label estimates cardiomyopathy risk ' + b + ' mg/m2' + (phase === 'baseline' ? '' : ' at the planned total'));
+      }
+      if (ex.drug === 'epirubicin' && ex.drugTotal + (ex.prior / 0.8) >= 550) bits.push('epirubicin label: cardiomyopathy 0.9% at 550, 1.6% at 700 and 3.3% at 900 mg/m2; avoid 900 mg/m2');
+      if (ex.reg.note) bits.push(ex.reg.note);
+      return 'Anthracycline exposure: ' + bits.join('; ') + '.';
+    }
+
+    function measureLine(phase) {
+      var b = t.base || {};
+      var parts = [];
+      if (phase === 'baseline') {
+        if (t.bL !== null) parts.push('LVEF ' + fmt(t.bL) + '%');
+        if (t.bG !== null) parts.push('GLS -' + fmt(Math.abs(t.bG)) + '%');
+        if (t.bN !== null) parts.push('NT-proBNP ' + fmt(t.bN) + ' pg/mL');
+        var tr = { nd: null, norm: 'hs-troponin within 99th percentile', elev: 'hs-troponin above 99th percentile', rise: 'hs-troponin above 99th percentile' }[b.trop || 'nd'];
+        if (tr) parts.push(tr);
+        if (!parts.length) return null;
+        return 'Baseline: ' + parts.join(', ') + '; these are the reference values for surveillance (same imaging platform and vendor going forward).';
+      }
+      var c = t.cur || {};
+      var out = [];
+      if (t.cL !== null && t.cL !== undefined) out.push('LVEF ' + fmt(t.cL) + '%' + (t.bL !== null ? ' (baseline ' + fmt(t.bL) + '%; ' + (t.dL > 0 ? 'down ' + fmt(t.dL) + ' points' : t.dL < 0 ? 'up ' + fmt(-t.dL) + ' points' : 'unchanged') + ')' : ''));
+      if (t.cG !== null && t.cG !== undefined) out.push('GLS -' + fmt(Math.abs(t.cG)) + '%' + (t.relG !== undefined ? ' (baseline -' + fmt(Math.abs(t.bG)) + '%; ' + (t.relG > 0 ? fmt(t.relG) + '% relative decline' + (t.relG > 15 ? ', beyond the 15% threshold' : ', within 15%') : 'no decline') + ')' : ''));
+      if (t.npSeries && t.npSeries.length) {
+        var ser = t.npSeries.map(fmt).join(' > ');
+        var dir = t.npSeries.length > 1 ? (t.npRise ? 'new rise' : (t.npPct !== undefined && t.npPct <= -20) ? 'falling' : 'no significant rise') : '';
+        out.push('NT-proBNP ' + ser + ' pg/mL' + (dir ? ' (' + dir + ')' : ''));
+      }
+      var ct = c.trop || 'nd';
+      if (ct !== 'nd') out.push(ct === 'norm' ? 'hs-troponin within 99th percentile' : t.tropRise ? 'hs-troponin newly above 99th percentile' : t.tropPersist ? 'hs-troponin above 99th percentile, as at baseline' : 'hs-troponin above 99th percentile');
+      if (!out.length) return null;
+      return (c.label ? c.label + ': ' : 'Current: ') + out.join('. ') + '.';
+    }
+
+    /* ----- BASELINE ----- */
+    if (s.visit !== 'followup') {
+      L.push({ h: true, text: 'Cardio-oncology: pre-treatment evaluation before ' + thText + cancer });
+      L.push('Baseline CTR-CVT risk (HFA-ICOS, 2022 ESC): ' + riskLine() + '.');
+      var ml = measureLine('baseline'); if (ml) L.push(ml);
+      var el = exposureLine('baseline'); if (el) L.push(el);
+      if (th.her2 && (s.her2Agents || {}).pert && s.her2Setting !== 'metastatic' && t.bL !== null && t.bL < 55)
+        L.push('Pertuzumab label (early breast cancer) lists pretreatment LVEF of 55% or more, and 50% or more after anthracycline; baseline LVEF ' + fmt(t.bL) + '% is below this.');
+      // Go / MDT
+      if (topTier === 'very high') L.push('Very high risk: discuss with oncology before starting, covering regimen choice, less cardiotoxic alternatives where they exist, and cardioprotection; cancer therapy should not be withheld on cardiac grounds without that discussion.');
+      else if (topTier === 'high') L.push('High risk: no cardiac contraindication to the planned regimen; proceed with cardioprotection and closer surveillance as below, plan shared with oncology.');
+      else L.push('No cardiac contraindication to the planned regimen; proceed with standard surveillance.');
+      // Cardioprotection
+      var cp = s.cp || {};
+      var cpBits = [];
+      if (cp.raas) cpBits.push((meds(s).raas ? 'continue' : 'start') + ' ACE-I or ARB');
+      if (cp.bb) cpBits.push((meds(s).bb ? 'continue' : 'start') + ' beta-blocker');
+      if (cp.statin) cpBits.push((meds(s).statin ? 'continue' : 'start') + ' atorvastatin 40 mg daily');
+      if (cpBits.length) {
+        L.push('Cardioprotection: ' + cpBits.join(', ') + (hiTier(topTier) ? ' (2022 ESC suggests ACE-I/ARB and beta-blocker for high and very high risk' + (th.ac ? ', and a statin with anthracycline' : '') + ').' : ' (beyond the 2022 ESC high-risk indication; individualized).'));
+        if (evid && (cp.raas || cp.bb)) L.push(EV.raasbb);
+        if (evid && cp.statin) L.push(EV.statin);
+      } else if (hiTier(topTier)) {
+        L.push('Cardioprotection: 2022 ESC suggests considering ACE-I/ARB and beta-blocker' + (th.ac ? ', and a statin with anthracycline' : '') + ' at this risk level; not started today.');
+      } else {
+        L.push('No primary pharmacologic cardioprotection at this risk level.');
+      }
+      if (th.ac && (cp.dex || cp.lipo)) {
+        var opts = [];
+        if (cp.dex) opts.push('dexrazoxane');
+        if (cp.lipo) opts.push('liposomal doxorubicin');
+        L.push('Recommend oncology consider ' + opts.join(' or ') + ' (2022 ESC option for high and very high risk anthracycline recipients).');
+      }
+      L.push('Optimize BP, lipids and glucose; aerobic exercise and smoking cessation counselling; ECG at baseline.');
+      if (s.surv !== false) {
+        if (acRisk) L.push('Surveillance on anthracycline (2022 ESC, ' + acRisk.tier + ' risk): ' + acSurveillance(acRisk.tier, ex) + '.');
+        if (h2Risk) {
+          L.push('Surveillance on HER2 therapy (2022 ESC, ' + h2Risk.tier + ' risk, ' + (s.her2Setting === 'metastatic' ? 'metastatic' : 'early') + ' disease): ' + her2Surveillance(h2Risk.tier, s.her2Setting, s.therapy === 'seq') + '.');
+          if ((s.her2Agents || {}).tras && s.her2Setting !== 'metastatic') L.push('Trastuzumab label: LVEF every 3 months during therapy, at completion, and every 6 months for at least 2 years after adjuvant treatment.');
+        }
+      }
+      L.push('Return precautions for dyspnea, orthopnea, edema, palpitations or syncope; plan communicated to oncology.');
+      return { lines: L, risks: risks, ex: ex, t: t, cls: null, labels: [] };
+    }
+
+    /* ----- FOLLOW-UP ----- */
+    var phase = s.phase || (th.ac ? 'ac' : 'her2'); // 'ac' | 'her2' | 'done'
+    var status = s.status || 'cont'; // cont | held | stopped
+    var phaseText = phase === 'done' ? 'after completion of ' + thText
+      : phase === 'ac' ? 'on ' + (ex ? regText : 'anthracycline') + (s.therapy === 'seq' ? ' (HER2 phase to follow)' : '')
+      : 'on ' + her2Label + (s.therapy === 'seq' ? ' after anthracycline' : '');
+    if (phase !== 'done' && status === 'held') phaseText += ', currently held';
+    if (phase !== 'done' && status === 'stopped') phaseText += ', now discontinued';
+    var symTxt = { none: 'no HF symptoms', nonspecific: 'nonspecific symptoms not felt to be HF', mild: 'mild HF symptoms', moderate: 'HF symptoms needing outpatient therapy intensification', severe: 'HF hospitalization', vsevere: 'advanced HF needing inotropes or mechanical support' }[s.symptoms || 'none'];
+    L.push({ h: true, text: 'Cardio-oncology follow-up ' + phaseText + cancer + '; ' + symTxt });
+    var el2 = exposureLine('followup'); if (el2 && th.ac) L.push(el2);
+    var ml2 = measureLine('followup'); if (ml2) L.push(ml2);
+
+    // Assessment
+    var g = cls;
+    var asmt;
+    if (g.type === 'symptomatic') asmt = 'Symptomatic CTRCD (HF), ' + g.grade + ' (2022 ESC/IC-OS: ' + g.why + ').';
+    else if (g.type === 'asymptomatic') asmt = 'Asymptomatic ' + g.grade + ' CTRCD (2022 ESC/IC-OS: ' + g.why + ').';
+    else if (g.type === 'indeterminate') asmt = 'Does not meet CTRCD criteria: ' + g.why + '; confirm with repeat imaging, consider CMR if image quality is limited.';
+    else asmt = g.partial ? 'CTRCD cannot be graded without a current LVEF.' : 'No CTRCD by 2022 ESC/IC-OS criteria.';
+    if (g.type === 'none' && t.dL !== undefined && t.dL >= 10 && t.cL >= 50) asmt += ' LVEF fell ' + fmt(t.dL) + ' points but remains 50% or higher; worth confirming.';
+    if (t.bL !== null && t.bL < 50) asmt += ' Baseline LVEF was below 50%, so grading reflects change from a reduced baseline.';
+    L.push('Assessment: ' + asmt);
+    if (s.symptoms === 'nonspecific') L.push('Symptoms appear non-cardiac on this evaluation; NT-proBNP and imaging guide the assessment.');
+
+    labels.forEach(function (lb) { L.push('FDA label: ' + lb.text + '.'); });
+
+    var grade = g.grade, sym = g.type === 'symptomatic', asym = g.type === 'asymptomatic';
+    var curL = t.cL !== undefined ? t.cL : null;
+    var plan = [];
+
+    if (phase === 'ac') {
+      if (!grade) {
+        plan.push(status === 'held' ? 'No cardiac reason to keep anthracycline on hold; fine to resume from a cardiac standpoint.' : status === 'stopped' ? 'Anthracycline discontinued by oncology; no CTRCD.' : 'Continue anthracycline as planned; no cardiac contraindication.');
+      } else if (asym && grade === 'mild') {
+        plan.push(status === 'held' ? 'Mild asymptomatic CTRCD alone does not require holding anthracycline (2022 ESC); fine to resume with closer surveillance.' : 'Continue anthracycline with closer surveillance (2022 ESC).');
+        plan.push('Cardioprotection: ' + pair(s, 'and/or') + (t.tropRise && !t.glsFlag && !t.npRise ? ' (troponin-only rise)' : '') + '.');
+        if (evid && t.glsFlag) plan.push(EV.succour);
+        if (evid && t.tropRise) plan.push('Cardiac CARE (troponin-guided candesartan plus carvedilol) did not change 6-month LVEF, so expected benefit is modest.');
+      } else if (asym && grade === 'moderate') {
+        plan.push((status === 'held' ? 'Keep anthracycline on hold' : 'Temporarily interrupt anthracycline') + ' (2022 ESC); multidisciplinary discussion with oncology on resumption.');
+        plan.push('Start HF therapy: ' + gdmtText(s, curL) + '.');
+        plan.push('If further anthracycline is given, recommend dexrazoxane or liposomal doxorubicin and imaging before each subsequent cycle.');
+      } else if (asym && grade === 'severe') {
+        plan.push((status === 'held' ? 'Keep anthracycline on hold' : 'Interrupt anthracycline') + ' (2022 ESC); multidisciplinary discussion before any rechallenge.');
+        plan.push('HF therapy: ' + gdmtText(s, curL) + '.');
+        plan.push('If anthracycline is resumed, only with dexrazoxane or liposomal doxorubicin and close imaging.');
+      } else if (sym && grade === 'mild') {
+        plan.push('Multidisciplinary discussion with oncology on continuing versus interrupting anthracycline (2022 ESC).');
+        plan.push('HF therapy: ' + gdmtText(s, curL) + '.');
+      } else if (sym) {
+        plan.push((status === 'held' ? 'Keep anthracycline on hold' : 'Interrupt anthracycline') + ' (2022 ESC); multidisciplinary discussion on whether and how to resume once stable.');
+        plan.push('HF management: ' + gdmtText(s, curL) + (grade === 'severe' || grade === 'very severe' ? '; inpatient decongestion, and advanced HF team input if refractory' : '') + '.');
+      }
+      if (s.surv !== false && acRisk && phase === 'ac') {
+        if (grade && grade !== 'mild') plan.push('Repeat TTE with NT-proBNP and troponin before any further cycle, and 3 and 12 months after therapy.');
+        else plan.push('Surveillance (2022 ESC, ' + acRisk.tier + ' risk): ' + acSurveillance(acRisk.tier, ex) + (grade === 'mild' ? '; with mild CTRCD, imaging and biomarkers before the next cycles' : '') + '.');
+      }
+    } else if (phase === 'her2') {
+      if (!grade) {
+        var anyLabel = labels.some(function (x) { return x.met; });
+        if (status === 'held') plan.push(anyLabel ? 'Hold reflects the FDA label criterion; no CTRCD by ESC definitions, so resuming HER2 therapy once LVEF meets label criteria is reasonable.' : 'No cardiac reason to keep HER2 therapy on hold; fine to resume.');
+        else if (status === 'stopped') plan.push('HER2 therapy discontinued by oncology; no CTRCD.');
+        else plan.push('Continue ' + her2Label + '; no cardiac contraindication.');
+      } else if (asym && grade === 'mild') {
+        plan.push((status === 'held' ? 'Mild asymptomatic CTRCD does not require holding HER2 therapy (2022 ESC); fine to resume' : 'Continue ' + her2Label + ' (2022 ESC)') + ' with closer monitoring.');
+        plan.push('Consider cardioprotection: ' + pair(s, 'and/or') + '.');
+        if (evid && t.glsFlag) plan.push(EV.succour);
+      } else if (asym && grade === 'moderate') {
+        plan.push('2022 ESC favors continuing HER2 therapy with HF therapy and more frequent monitoring after multidisciplinary discussion' + (labels.some(function (x) { return x.met; }) ? '; this departs from the FDA label hold criterion above, so the decision is shared with oncology and documented' : '') + (status === 'held' ? '. Currently held; resumption reasonable once on HF therapy if LVEF is stable or improving' : '') + '.');
+        plan.push('HF therapy: ' + pair(s, 'and') + ', titrated as BP and heart rate allow.');
+        plan.push('Interrupt HER2 therapy if LVEF falls below 40% or HF symptoms develop.');
+      } else if (asym && grade === 'severe') {
+        plan.push((status === 'held' ? 'Keep HER2 therapy on hold' : 'Temporarily interrupt HER2 therapy') + ' (2022 ESC); multidisciplinary decision on rechallenge once LV function recovers.');
+        plan.push('HF therapy: ' + gdmtText(s, curL) + '.');
+      } else if (sym && grade === 'mild') {
+        plan.push('HF therapy: ' + gdmtText(s, curL) + '; multidisciplinary discussion on continuing versus interrupting HER2 therapy (2022 ESC).');
+      } else if (sym) {
+        plan.push((status === 'held' ? 'Keep HER2 therapy on hold' : 'Interrupt HER2 therapy') + ' (2022 ESC); restart only after symptoms resolve and LV function improves, by multidisciplinary decision.');
+        plan.push('HF management: ' + gdmtText(s, curL) + (grade === 'severe' || grade === 'very severe' ? '; inpatient decongestion, and advanced HF team input if refractory' : '') + '.');
+      }
+      if (s.surv !== false && h2Risk) {
+        if (grade) plan.push('Monitoring: TTE with NT-proBNP and troponin every 2-3 cycles while on HER2 therapy' + (grade === 'severe' || sym ? ', and before any rechallenge' : '') + '.');
+        else plan.push('Surveillance (2022 ESC, ' + h2Risk.tier + ' risk): ' + her2Surveillance(h2Risk.tier, s.her2Setting, false) + '.');
+      }
+    } else {
+      // completed
+      var sr = survivorRisk(s, risks, ex);
+      if (grade === 'mild' && asym) plan.push('Consider ' + pair(s, 'and/or') + ' for mild CTRCD; repeat TTE and NT-proBNP in 3-6 months.');
+      else if (grade === 'moderate' && asym) plan.push('HF therapy for moderate CTRCD (2022 ESC): ' + pair(s, 'and') + '; repeat TTE in 3 months.');
+      else if (grade) plan.push('HF therapy: ' + gdmtText(s, curL) + '.');
+      else plan.push('No CTRCD at this visit; ' + (meds(s).raas || meds(s).bb ? 'cardioprotective therapy started during treatment can be continued for now and reassessed at 12 months.' : 'no cardiac therapy needed.'));
+      var stier = sr.tier;
+      var sched = {
+        'very high': 'ECG, NT-proBNP and TTE at 1, 3 and 5 years after completion, then every 5 years',
+        'high': 'ECG, NT-proBNP and TTE at 1, 3 and 5 years after completion, then every 5 years',
+        'late high': 'annual ECG and NT-proBNP from year 5 and TTE every 5 years',
+        'moderate': 'clinical review with ECG, NT-proBNP and TTE every 5 years',
+        'low': 'no routine imaging; annual cardiovascular risk factor review'
+      }[stier];
+      if (s.surv !== false) {
+        plan.push('End-of-therapy: TTE with NT-proBNP within 12 months after completion' + (acRisk && hiTier(acRisk.tier) ? ' (3 and 12 months after anthracycline at high risk)' : '') + '.');
+        plan.push('Survivorship risk (2022 ESC): ' + stier + (sr.why.length ? ' (' + sr.why.join('; ') + ')' : '') + '; ' + sched + '. Re-stratify at 5 years.');
+      }
+      plan.push('Long-term risk factor control with primary care; earlier evaluation for new symptoms.');
+    }
+    plan.forEach(function (p) { L.push(p); });
+    L.push('Plan discussed with patient and communicated to oncology.');
+    return { lines: L, risks: risks, ex: ex, t: t, cls: g, labels: labels };
+  }
+
+  function render(lines, opt) {
+    opt = opt || {};
+    var bullet = opt.bullet || '•';
+    var out = lines.map(function (l) {
+      if (typeof l === 'object' && l.h) return l.text;
+      return bullet + ' ' + l;
+    }).join('\n');
+    out = out.replace(/ — /g, ', ').replace(/—/g, ', ');
+    if (opt.unicode) {
+      out = out.replace(/>=\s?/g, '≥').replace(/<=\s?/g, '≤').replace(/mg\/m2/g, 'mg/m²');
+    }
+    out = out.replace(/ > /g, opt.unicode ? ' → ' : ' > ');
+    return out;
+  }
+
+  return { FACTOR: FACTOR, REGIMENS: REGIMENS, THERAPY: THERAPY, HER2_AGENTS: HER2_AGENTS, exposure: exposure, hfaIcos: hfaIcos, trend: trend, classify: classify, labelChecks: labelChecks, survivorRisk: survivorRisk, build: build, render: render, num: num };
+})();
+
+
+</script>
+<script>
+/* ICI myocarditis A&P engine: pure functions, no DOM, no storage, no network. */
+var ICI = (function () {
+  'use strict';
+  function num(v) { if (v === null || v === undefined || v === '') return null; var n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
+  function fmt(x) { return (Math.round(x * 10) / 10).toString(); }
+  function round5(x) { return Math.round(x / 5) * 5; }
+  function list(a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+
+  var REG = {
+    pd1: 'anti-PD-1/PD-L1 monotherapy',
+    ctla4: 'anti-CTLA-4 plus anti-PD-1',
+    lag3: 'relatlimab plus nivolumab',
+    combo: 'anti-PD-1/PD-L1 with chemotherapy or targeted therapy'
+  };
+  var SYM = { chest: 'chest pain', dysp: 'dyspnea', palp: 'palpitations', sync: 'presyncope or syncope', myal: 'myalgia or proximal weakness', ocul: 'ptosis or diplopia', bulb: 'dysphagia or dysarthria', fat: 'fatigue' };
+  var ECG = { cond: 'new conduction disease', avb: 'high-grade or complete AV block', va: 'significant ventricular arrhythmia', nsvt: 'NSVT or frequent ventricular ectopy', lowv: 'low QRS voltage', st: 'new ST-T changes' };
+  var SECOND = { abat: 'abatacept', rux: 'ruxolitinib', mmf: 'mycophenolate mofetil', ivig: 'IVIG', plex: 'plasma exchange', atg: 'anti-thymocyte globulin', toci: 'tocilizumab', alem: 'alemtuzumab' };
+
+  // Dosing and monitoring, each traceable to the source named in the text.
+  var AGENTS = {
+    abat: {
+      name: 'Abatacept', low: 'abatacept',
+      dose: 'IV; the ATRIUM protocol gives 10 mg/kg at diagnosis, repeated at 24 hours, day 14 and optionally day 28. The Paris series used about 20 mg/kg on days 0, 5 and 14 (median 60 mg/kg over 2 weeks), titrated to CD86 receptor occupancy on monocytes of at least 80% at peak and at least 50% residual, continued until myotoxicity falls to grade 2 or less; guidelines quote a flat 500 mg per dose adjusted for weight.',
+      mon: 'Screen for latent TB, hepatitis B and C and HIV before the first dose where time allows. Watch for infusion reactions and infection; no live vaccines. CD86 receptor occupancy is available in few centers, so dose by response where it is not.'
+    },
+    rux: {
+      name: 'Ruxolitinib', low: 'ruxolitinib',
+      dose: 'Oral, 5 to 15 mg twice daily alongside abatacept, usually for about 1 to 2 months and then tapered with the steroid. The published cases used 15 mg twice daily; reduce for low platelets or renal impairment.',
+      mon: 'CBC twice weekly at first for anemia, neutropenia and thrombocytopenia; LFTs and renal function; herpes zoster and hepatitis B reactivation; taper rather than stop abruptly.'
+    },
+    mmf: {
+      name: 'Mycophenolate mofetil', low: 'mycophenolate mofetil',
+      dose: 'Oral or IV, 0.5 to 1 g every 12 hours; most reported cases used 1 g twice daily.',
+      mon: 'CBC weekly for the first month for cytopenias; LFTs and renal function; GI bleeding, ulceration and perforation. A proton pump inhibitor or H2 blocker lowers its bioavailability, which matters while the patient is on GI prophylaxis with steroids. Avoid in pregnancy.'
+    },
+    ivig: {
+      name: 'IVIG', low: 'IVIG',
+      dose: 'IV, 2 g/kg total over 2 to 5 days (often 0.4 g/kg daily for 5 days). Most useful with myositis or myasthenia overlap.',
+      mon: 'Renal function and volume status, since infusion load and acute kidney injury matter in LV dysfunction; thrombosis risk; infusion reactions, aseptic meningitis and hemolysis; check IgA deficiency where it can be done.'
+    },
+    plex: {
+      name: 'Plasma exchange', low: 'plasma exchange',
+      dose: '5 to 7 exchanges over 10 to 14 days, usually daily or alternate days, mostly for myasthenia or rapidly progressive disease. Give IVIG after, not before, exchange.',
+      mon: 'Central access complications, hypocalcemia from citrate, coagulopathy and fibrinogen, hypotension during exchange; re-dose any monoclonal given within the prior 48 hours, since exchange removes it.'
+    },
+    atg: {
+      name: 'Anti-thymocyte globulin', low: 'anti-thymocyte globulin',
+      dose: 'IV, rabbit ATG about 1.5 mg/kg daily for 3 to 5 days, or 500 mg daily in the reported myocarditis cases; doses under 500 mg daily were often ineffective. Premedicate with steroid, acetaminophen and an antihistamine.',
+      mon: 'Daily CBC for thrombocytopenia and leukopenia, with dose reduction per protocol; cytokine release and serum sickness; CMV and EBV reactivation; PJP and antiviral prophylaxis; give through a central line.'
+    },
+    toci: {
+      name: 'Tocilizumab', low: 'tocilizumab',
+      dose: 'IV, 8 mg/kg as a single dose, repeatable; reserved for cases with elevated IL-6.',
+      mon: 'LFTs before and after dosing; neutrophils and platelets; GI perforation risk, especially with diverticulitis; it suppresses CRP and fever, so infection can be masked; screen for TB and hepatitis B.'
+    },
+    alem: {
+      name: 'Alemtuzumab', low: 'alemtuzumab',
+      dose: 'IV, a single 30 mg dose, reported when several other agents have failed; it clears T cells, B cells, NK cells and monocytes quickly, so it suits fulminant refractory disease.',
+      mon: 'Infusion reactions, with premedication; prolonged lymphopenia needing PJP, antiviral and antifungal prophylaxis for months; CMV monitoring; later autoimmune thyroid disease and immune thrombocytopenia; no live vaccines.'
+    },
+    tofa: {
+      name: 'Tofacitinib', low: 'tofacitinib',
+      dose: 'Oral, 5 mg twice daily, used where IL-6 is elevated and ruxolitinib is not available.',
+      mon: 'Same JAK-inhibitor cautions as ruxolitinib, plus the label warnings on thrombosis and cardiovascular events; CBC, LFTs, lipids; zoster risk.'
+    },
+    ifx: {
+      name: 'Infliximab', low: 'infliximab',
+      dose: '5 mg/kg IV. Generally avoided in myocarditis: it is contraindicated in moderate or severe heart failure, and in a case-control series patients who received it were more likely to die of cardiovascular causes (OR 12.0, 95% CI 2.1 to 67.1). Reserve for elevated TNF-alpha with no other option.',
+      mon: 'If used despite this, screen for TB and hepatitis B, watch LVEF closely, and avoid entirely with reduced LVEF.'
+    }
+  };
+
+  function tropTrend(s) {
+    var rows = (s.trop || []).map(function (r) { return { label: r.label, v: num(r.v) }; }).filter(function (r) { return r.v !== null; });
+    var uln = num(s.tropUln);
+    var out = { rows: rows, uln: uln };
+    if (!rows.length) return out;
+    var peak = rows.reduce(function (m, r) { return r.v > m.v ? r : m; }, rows[0]);
+    var cur = rows[rows.length - 1];
+    out.peak = peak.v; out.cur = cur.v; out.first = rows[0].v;
+    if (uln) { out.peakX = peak.v / uln; out.curX = cur.v / uln; out.elevated = rows.some(function (r) { return r.v > uln; }); }
+    out.fromPeak = peak.v > 0 ? Math.round((cur.v - peak.v) / peak.v * 100) : null;
+    if (rows.length > 1) {
+      var prev = rows[rows.length - 2].v;
+      out.dir = cur.v > prev * 1.2 ? 'rising' : cur.v < prev * 0.8 ? 'falling' : 'plateau';
+    }
+    out.persist50 = peak.v > 0 && cur.v >= peak.v * 0.5 && rows.length > 1;
+    return out;
+  }
+
+  function keys(o) { return Object.keys(o || {}).filter(function (k) { return o[k]; }); }
+
+  function doseLines(chosen) {
+    var out = [];
+    chosen.forEach(function (k) {
+      var a = AGENTS[k]; if (!a) return;
+      out.push(a.name + ' dosing: ' + a.dose);
+      out.push(a.name + ' monitoring: ' + a.mon);
+    });
+    if (!out.length) return out;
+    var trial = chosen.indexOf('abat') >= 0;
+    out.push('Dosing above comes from case series and small cohorts, not randomized trials' + (trial ? ', except the abatacept schedule being tested in ATRIUM' : '') + '; confirm with pharmacy and against renal and hepatic function.');
+    return out;
+  }
+
+  function othersText(chosen) {
+    var rest = ['mmf', 'atg', 'ivig', 'plex', 'toci', 'alem'].filter(function (k) { return chosen.indexOf(k) < 0; });
+    return rest.length ? list(rest.map(function (k) { return AGENTS[k].low; })) : '';
+  }
+
+  function diagnose(s, tt) {
+    var minors = [];
+    var sym = keys(s.sym);
+    if (sym.length || (s.hemo && s.hemo !== 'stable')) minors.push('clinical syndrome (' + list(sym.map(function (k) { return SYM[k]; }).concat(s.hemo === 'shock' ? ['cardiogenic shock'] : [])) + ')');
+    var ecg = s.ecg || {};
+    if (ecg.cond || ecg.avb || ecg.va || ecg.nsvt) minors.push('ventricular arrhythmia or new conduction disease');
+    var lvef = num(s.lvef);
+    if ((lvef !== null && lvef < 50) || s.lvDrop || s.rwma) minors.push('decline in LV systolic function' + (s.rwma ? ' with non-Takotsubo regional wall motion abnormality' : ''));
+    if (s.myositis !== 'none' || s.mg !== 'none' || keys(s.otherIrae).length) minors.push('other immune-related adverse event' + (s.myositis !== 'none' ? ' (myositis)' : s.mg !== 'none' ? ' (myasthenia)' : ''));
+    if (s.cmr === 'suggestive') minors.push('CMR suggestive (some modified Lake Louise criteria)');
+    var trop = tt.elevated === true || s.tropFlag === 'yes';
+    var basis, status;
+    if (s.emb === 'pos') { status = 'definite'; basis = 'endomyocardial biopsy with multifocal inflammatory infiltrates and cardiomyocyte loss'; }
+    else if (trop && s.cmr === 'diag') { status = 'clinical'; basis = 'troponin elevation with CMR diagnostic for acute myocarditis (modified Lake Louise criteria)'; }
+    else if (trop && minors.length >= 2) { status = 'clinical'; basis = 'troponin elevation with ' + minors.length + ' minor criteria: ' + minors.join('; '); }
+    else if (trop) { status = 'possible'; basis = 'troponin elevation with ' + (minors.length ? '1 minor criterion (' + minors[0] + ')' : 'no supporting criteria yet'); }
+    else { status = 'unlikely'; basis = tt.rows.length ? 'no troponin elevation above the entered upper limit' : 'no troponin entered'; }
+    if (s.emb === 'neg' && status !== 'definite') basis += '; biopsy without myocarditis (sampling error possible)';
+    return { status: status, basis: basis, minors: minors, excluded: !!s.acsExcl };
+  }
+
+  function severity(s, tt) {
+    var ecg = s.ecg || {};
+    var w = [];
+    if (s.hemo === 'shock') w.push('hemodynamic instability');
+    if (s.hemo === 'vent') w.push('HF or respiratory failure needing ventilation');
+    if (ecg.avb) w.push('high-grade or complete heart block');
+    if (ecg.va) w.push('significant ventricular arrhythmia');
+    if (s.mg === 'resp' || s.resp) w.push('respiratory muscle involvement');
+    var sev = w.length ? 'severe' : (keys(s.sym).length || s.hemo === 'hf') ? 'non-severe' : 'smoldering';
+    var risk = [];
+    if (s.thymoma) risk.push('active thymoma');
+    if (keys(s.sym).some(function (k) { return k === 'myal' || k === 'ocul' || k === 'bulb'; }) || s.myositis !== 'none' || s.mg !== 'none') risk.push('cardiomuscular symptoms');
+    if (ecg.lowv) risk.push('low QRS voltage');
+    var lvef = num(s.lvef);
+    if (lvef !== null && lvef < 50) risk.push('LVEF ' + fmt(lvef) + '%');
+    if (tt.peakX && tt.peakX >= 20) risk.push('troponin ' + Math.round(tt.peakX) + 'x the upper limit');
+    if (s.regimen === 'ctla4' || s.regimen === 'lag3') risk.push('combination checkpoint blockade');
+    return { sev: sev, why: w, risk: risk };
+  }
+
+  function refractory(s, tt) {
+    var d = num(s.pulseDays);
+    if (!s.onSteroid || d === null || d < 3) return null;
+    if (s.worse) return 'clinical worsening despite pulse methylprednisolone';
+    if (tt.dir === 'rising') return 'troponin rising after ' + fmt(d) + ' days of pulse methylprednisolone';
+    if (tt.persist50) return 'troponin still at or above 50% of peak after ' + fmt(d) + ' days of pulse methylprednisolone';
+    return null;
+  }
+
+  function steroidText(s, sev, lead) {
+    var wt = num(s.weight);
+    var mp = s.mpDose || '1000';
+    var pred = wt ? ' (' + round5(wt) + ' mg)' : '';
+    var taper = s.taper === 'short' ? 'taper over 4-6 weeks (ASCO, SITC, NCCN)' : 'slow taper over about 17-20 weeks guided by troponin (2022 ESC)';
+    if (sev === 'smoldering' && s.lowDoseOk) return 'Corticosteroids: prednisone 1 mg/kg' + pred + ' daily with daily troponin; escalate to IV methylprednisolone ' + mp + ' mg if troponin rises, symptoms or ECG changes develop.';
+    return (lead || 'Corticosteroids within 24 hours') + ': IV methylprednisolone ' + mp + ' mg daily for at least 3 days (2022 ESC 500-1000 mg), then prednisone 1 mg/kg' + pred + ' daily once troponin is falling, with ' + taper + '; repeat troponin and ECG at each step down.';
+  }
+
+  function build(s) {
+    var tt = tropTrend(s);
+    var dx = diagnose(s, tt);
+    var sv = severity(s, tt);
+    var rf = s.setting !== 'suspected' ? refractory(s, tt) : null;
+    var L = [];
+    var reg = REG[s.regimen] || 'checkpoint inhibitor';
+    var cancer = s.cancer && s.cancer !== 'none' ? ' for ' + s.cancer : '';
+    var day = num(s.days);
+    var dose = num(s.doses);
+    var exp = reg + cancer + (day !== null ? ', ' + fmt(day) + ' days from first dose' : '') + (dose !== null ? ' (' + fmt(dose) + ' dose' + (dose === 1 ? '' : 's') + ')' : '');
+    var head = s.setting === 'suspected' ? 'Cardio-oncology: suspected ICI myocarditis on ' : s.setting === 'confirmed' ? 'Cardio-oncology: ICI myocarditis on ' : 'Cardio-oncology follow-up: ICI myocarditis after ';
+    L.push({ h: true, text: head + exp });
+
+    // Data line
+    var d = [];
+    var syms = keys(s.sym).map(function (k) { return SYM[k]; });
+    d.push(syms.length ? 'Symptoms: ' + list(syms) : 'No symptoms');
+    if (s.hemo === 'shock') d.push('cardiogenic shock'); else if (s.hemo === 'vent') d.push('needing ventilatory support'); else if (s.hemo === 'hf') d.push('HF, hemodynamically stable');
+    if (tt.rows.length) {
+      var assay = s.tropType === 'tnt' ? 'hs-cTnT' : 'hs-cTnI';
+      d.push(assay + ' ' + tt.rows.map(function (r) { return fmt(r.v); }).join(' > ') + ' ng/L' + (tt.uln ? ' (peak ' + fmt(tt.peakX) + 'x ULN' + (tt.rows.length > 1 && tt.cur !== tt.peak ? ', now ' + fmt(tt.curX) + 'x' + (tt.fromPeak !== null && tt.fromPeak < 0 ? ', ' + (-tt.fromPeak) + '% below peak' : '') : '') + ')' : '') + (tt.dir ? ', ' + tt.dir : ''));
+    }
+    var ck = num(s.ck), ckU = num(s.ckUln);
+    if (ck !== null) d.push('CK ' + fmt(ck) + ' U/L' + (ckU ? ' (' + fmt(ck / ckU) + 'x ULN)' : ''));
+    var nt = num(s.nt); if (nt !== null) d.push('NT-proBNP ' + fmt(nt) + ' pg/mL');
+    L.push(d.join('; ') + '.');
+    var im = [];
+    var ecgk = keys(s.ecg).map(function (k) { return ECG[k]; });
+    im.push('ECG: ' + (ecgk.length ? list(ecgk) : 'no new conduction or rhythm abnormality'));
+    var lvef = num(s.lvef);
+    if (lvef !== null) im.push('LVEF ' + fmt(lvef) + '%' + (s.rwma ? ' with non-Takotsubo regional wall motion abnormality' : '') + (num(s.gls) !== null ? ', GLS -' + fmt(Math.abs(num(s.gls))) + '%' : ''));
+    var cmrT = { nd: null, diag: 'CMR meets modified Lake Louise criteria', suggest: null, suggestive: 'CMR suggestive (some Lake Louise criteria)', neg: 'CMR without myocarditis', pending: 'CMR pending' }[s.cmr || 'nd'];
+    if (cmrT) im.push(cmrT);
+    var embT = { nd: null, pos: 'EMB positive', neg: 'EMB negative', pending: 'EMB pending' }[s.emb || 'nd'];
+    if (embT) im.push(embT);
+    L.push(im.join('; ') + '.');
+
+    // Assessment
+    var a;
+    if (dx.status === 'definite') a = 'Definite ICI myocarditis by histology (IC-OS 2021, adopted by 2022 ESC)';
+    else if (dx.status === 'clinical') a = 'ICI myocarditis by IC-OS clinical criteria: ' + dx.basis;
+    else if (dx.status === 'possible') a = 'Possible ICI myocarditis, IC-OS criteria not yet met: ' + dx.basis;
+    else a = 'ICI myocarditis unlikely by IC-OS criteria: ' + dx.basis;
+    if (dx.status !== 'unlikely') {
+      a += '. Severity: ' + sv.sev + (sv.why.length ? ' (' + list(sv.why) + ')' : sv.sev === 'smoldering' ? ' (incidental, no symptoms or signs)' : ' (symptomatic, hemodynamically and electrically stable)');
+      if (rf) a += '; steroid-refractory (' + rf + ')';
+    }
+    if (!dx.excluded && dx.status !== 'unlikely' && s.setting !== 'followup') a += '. ACS and viral myocarditis not yet excluded';
+    if (s.setting === 'followup') {
+      var idxT = { nonsevere: 'non-severe', severe: 'severe (fulminant)', smoldering: 'smoldering' }[s.indexSev || 'nonsevere'];
+      L.push('Index event: ' + idxT + ' ICI myocarditis' + (s.indexOverlap ? ' with myositis or myasthenia overlap' : '') + '.');
+    } else L.push('Assessment: ' + a + '.');
+    if (s.setting !== 'followup' && sv.risk.length && dx.status !== 'unlikely') L.push('Higher-risk features: ' + list(sv.risk) + (s.evidence !== false && lvef !== null && lvef < 50 ? '; in the International ICI Myocarditis Registry, LVEF <50% carried higher 30-day mortality (HR 1.50, 95% CI 1.02-2.20)' : '') + '.');
+    if (s.setting !== 'followup' && (s.mg !== 'none' || s.myositis !== 'none')) L.push('Overlap: ' + list([s.myositis !== 'none' ? (s.myositis === 'conf' ? 'myositis' : 'possible myositis') : null, s.mg !== 'none' ? (s.mg === 'resp' ? 'myasthenia with respiratory muscle involvement' : s.mg === 'conf' ? 'myasthenia gravis' : 'possible myasthenia') : null].filter(Boolean)) + '; myocarditis-myositis-myasthenia overlap carries the highest mortality and needs daily respiratory and bulbar assessment.');
+
+    var P = [];
+    var weight = num(s.weight);
+    /* ---------- SUSPECTED ---------- */
+    if (s.setting === 'suspected') {
+      P.push('Hold checkpoint inhibitor during the evaluation (2022 ESC).');
+      if (sv.why.length || (dx.status !== 'unlikely' && (tt.dir === 'rising' || (lvef !== null && lvef < 50) || keys(s.ecg).length))) P.push('Admit with continuous ECG monitoring; ' + (sv.why.length ? 'ICU-level care.' : 'telemetry bed.'));
+      else if (dx.status !== 'unlikely') P.push('Low-risk presentation: ' + (s.admit ? 'admit for telemetry and serial troponin.' : 'close outpatient repeat of troponin and ECG within 24-48 hours if the trend is flat and the patient is reliable; admit if rising.'));
+      var w = [];
+      w.push('serial ' + (s.tropType === 'tnt' ? 'hs-cTnT, plus hs-cTnI for cardiac specificity if skeletal muscle is involved' : 'hs-cTnI') + ' every 6-12 hours until the trend is clear');
+      w.push('12-lead ECG daily and with symptoms');
+      if (nt === null) w.push('NT-proBNP');
+      if (ck === null) w.push('CK and aldolase');
+      w.push('TSH and liver enzymes for other immune-related adverse events');
+      if (lvef === null) w.push('TTE with GLS');
+      if (s.cmr === 'nd' || !s.cmr) w.push('CMR with T1/T2 mapping and LGE (modified Lake Louise)');
+      if (!dx.excluded) w.push('exclude ACS by CCTA or angiography according to pretest probability');
+      if (dx.status === 'possible' || sv.sev === 'severe') w.push('endomyocardial biopsy if CMR is nondiagnostic, unavailable or the patient is unstable');
+      if (keys(s.sym).some(function (k) { return k === 'ocul' || k === 'bulb' || k === 'myal'; }) || s.mg !== 'none') w.push('neurology review, acetylcholine receptor and striational antibodies, and negative inspiratory force and vital capacity');
+      P.push('Workup: ' + w.join('; ') + '.');
+      if (dx.status === 'clinical' || dx.status === 'definite' || sv.sev === 'severe' || (dx.status === 'possible' && s.empiric)) P.push(steroidText(s, sv.sev, 'Start corticosteroids now, without waiting for CMR or biopsy'));
+      else if (dx.status === 'possible') P.push('Start IV methylprednisolone without waiting for CMR if troponin rises, symptoms progress or ECG changes develop.');
+      else P.push('If troponin and ECG stay normal, myocarditis is unlikely; resume checkpoint inhibitor per oncology with ECG and troponin before the next doses (2022 ESC surveillance before doses 2, 3 and 4).');
+    }
+    /* ---------- CONFIRMED ---------- */
+    if (s.setting === 'confirmed') {
+      P.push('Stop checkpoint inhibitor (2022 ESC); multidisciplinary plan with oncology.');
+      P.push(sv.sev === 'severe' ? 'ICU care with continuous ECG monitoring; ' + list([s.ecg && s.ecg.avb ? 'temporary pacing for high-grade AV block' : null, s.hemo === 'shock' ? 'vasoactive support and early temporary MCS evaluation' : null, 'defibrillator pads at bedside'].filter(Boolean)) + '.' : 'Inpatient telemetry until troponin is falling and the ECG is stable.');
+      if (s.onSteroid) {
+        var pd = num(s.pulseDays);
+        P.push('On IV methylprednisolone ' + (s.mpDose || '1000') + ' mg daily' + (pd !== null ? ', day ' + fmt(pd) : '') + '. ' + (rf ? 'Meets steroid-refractory definition.' : 'Continue pulse to at least 3 days, then prednisone 1 mg/kg' + (weight ? ' (' + round5(weight) + ' mg)' : '') + ' once troponin is falling, ' + (s.taper === 'short' ? 'tapering over 4-6 weeks' : 'with a slow troponin-guided taper (2022 ESC)') + '.'));
+      } else {
+        P.push(steroidText(s, sv.sev));
+      }
+      var given = keys(s.second).map(function (k) { return SECOND[k]; });
+      if (sv.sev === 'severe' || rf) {
+        var chosen = keys(s.plan2);
+        var optText = othersText(chosen.length ? chosen : ['abat', 'rux']);
+        P.push((rf ? 'Steroid-refractory' : 'Severe (fulminant) disease') + ': add second-line immunosuppression now; 2022 ESC allows this upfront in hemodynamically unstable disease and for steroid-refractory disease. ' +
+          (chosen.length ? 'Planned: ' + list(chosen.map(function (k) { return AGENTS[k].low; })) : 'Abatacept, with or without ruxolitinib, is the usual first choice') +
+          (given.length ? ' (already given: ' + list(given) + ')' : '') +
+          (optText ? '. Other options are ' + optText + ', by local expertise.' : '.'));
+        if (s.dosing !== false) doseLines(chosen).forEach(function (x) { P.push(x); });
+        if (s.evidence !== false) P.push('Evidence: in a Paris series, CD86 receptor-occupancy guided abatacept plus ruxolitinib with systematic respiratory muscle screening cut myotoxicity-related deaths to 1 of 30 (3.4%) from 60% in prior cases; hypothesis-generating, not randomized.');
+      } else if (keys(s.plan2).length) {
+        var ch2 = keys(s.plan2);
+        P.push('Second-line immunosuppression planned: ' + list(ch2.map(function (k) { return AGENTS[k].low; })) + (given.length ? ' (already given: ' + list(given) + ')' : '') + '.');
+        if (s.dosing !== false) doseLines(ch2).forEach(function (x) { P.push(x); });
+      } else if (given.length) {
+        P.push('Already received: ' + list(given) + '.');
+      }
+      if (s.mg !== 'none') P.push('Myasthenia: neurology co-management, negative inspiratory force and vital capacity every 6-8 hours, early IVIG or plasma exchange (improvement 95% vs 63% with steroids alone in a single-center series), avoid drugs that worsen neuromuscular transmission, low threshold for ICU and ventilation.');
+      if (s.myositis !== 'none') P.push('Myositis: trend CK, consider EMG or muscle biopsy with rheumatology; use hs-cTnI to follow the heart, since cTnT can rise from skeletal muscle.');
+      if (lvef !== null && lvef < 50 && s.hemo !== 'shock') P.push('LV dysfunction: start HF therapy as blood pressure allows; repeat TTE before discharge.');
+      if (s.atrium !== false) {
+        var elig = s.hospital !== false && tt.peakX >= 5 && s.hemo !== 'shock' && !(s.ecg && (s.ecg.avb || s.ecg.va)) && !keys(s.second).some(function (k) { return ['mmf', 'rux', 'plex', 'atg', 'alem', 'abat'].indexOf(k) >= 0; });
+        if (elig) P.push('Screen for ATRIUM (NCT05335928, abatacept vs placebo with 1000 mg methylprednisolone; WVU Morgantown is a recruiting site): hospitalized, troponin at least 5x ULN, no MACE in the prior 30 days, no prior second-line agents.');
+      }
+      P.push('During high-dose steroids: PJP prophylaxis, GI protection, glucose monitoring and bone protection.');
+    }
+    /* ---------- FOLLOW-UP ---------- */
+    if (s.setting === 'followup') {
+      var pred = num(s.predNow);
+      var rec;
+      var tropNorm = tt.uln && tt.cur !== undefined ? tt.cur <= tt.uln : s.tropNormal;
+      var lvOk = lvef === null || lvef >= 50 || s.lvRecovered;
+      if (s.offIS && tropNorm && lvOk && !keys(s.sym).length) rec = 'complete recovery';
+      else if (tt.dir === 'rising') rec = 'recurrence or flare';
+      else rec = 'recovering';
+      var recWhy = rec === 'complete recovery' ? 'symptoms resolved, troponin normal, LVEF ' + (lvef !== null ? fmt(lvef) + '%' : 'recovered') + ', off immunosuppression' : rec === 'recovering' ? 'improving on tapering immunosuppression' + (pred !== null ? ' (prednisone ' + fmt(pred) + ' mg daily)' : '') : 'troponin rising on taper';
+      P.push('Status: ' + rec + ' (IC-OS definitions; ' + recWhy + ').');
+      if (rec === 'recurrence or flare') P.push('Flare on taper: return to the last effective steroid dose or re-pulse, recheck ECG and CMR, and add or resume second-line therapy.');
+      else if (rec === 'recovering') P.push('Continue taper ' + (s.taper === 'short' ? 'over 4-6 weeks' : 'slowly, troponin-guided (2022 ESC)') + '; troponin and ECG with each step down; hold the dose if troponin rises.');
+      if (s.cmrRes === 'edema') P.push('Follow-up CMR still shows edema: active inflammation, so do not finish the taper yet.');
+      else if (s.cmrRes === 'lge') P.push('Follow-up CMR: edema resolved with residual LGE, consistent with healed myocarditis; ambulatory ECG monitoring for arrhythmia.');
+      else if (s.cmrRes === 'normal') P.push('Follow-up CMR normal.');
+      else P.push('Repeat CMR near the end of the taper to confirm edema has resolved; residual LGE is expected.');
+      if (lvef !== null && lvef < 50) P.push('Persistent LV dysfunction: continue GDMT for HFrEF as tolerated.');
+      // Rechallenge
+      var idx = s.indexSev || 'nonsevere';
+      var cond = [];
+      if (idx === 'severe') cond.push('index event was severe');
+      if (rec !== 'complete recovery') cond.push('not yet fully recovered');
+      if (s.mg !== 'none' || s.indexOverlap) cond.push('myasthenia or myositis overlap');
+      var r;
+      if (s.rechal === 'no') r = 'Rechallenge not under consideration; checkpoint inhibitor stays stopped.';
+      else if (cond.length) r = 'Rechallenge: not advised now (' + list(cond) + '); 2022 ESC limits rechallenge to selected patients after uncomplicated myocarditis, after multidisciplinary discussion.';
+      else r = 'Rechallenge: reasonable to discuss in a multidisciplinary meeting (2022 ESC, selected patients after uncomplicated myocarditis), if no equally effective non-ICI option exists' + (s.oncNeed ? ', which oncology confirms' : '') + '. Prefer anti-PD-1/PD-L1 monotherapy over combination blockade; ECG and troponin before each of the first 4 doses, then every 3 doses; stop at any new troponin rise.';
+      P.push(r);
+      if (s.rechal !== 'no' && s.evidence !== false) P.push('Rechallenge data are small: in 23 rechallenged patients, irAEs recurred in 52% and myocarditis in 35%, mostly grade 1; rechallenge while myocarditis was still active raised recurrence risk (OR 14.0, 95% CI 1.3-147.4).');
+    }
+    P.forEach(function (p) { L.push(p); });
+    L.push('Plan discussed with the patient and oncology' + (s.setting !== 'suspected' && s.mg !== 'none' ? ' and neurology' : '') + '.');
+    return { lines: L, dx: dx, sv: sv, tt: tt, rf: rf };
+  }
+
+  return { build: build, tropTrend: tropTrend, num: num, REG: REG, SYM: SYM, ECG: ECG, SECOND: SECOND };
+})();
+
+
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const EX = {"lowBaseline":{"visit":"baseline","therapy":"ac","cancer":"breast cancer","regimen":"ac","age":"lt65","rf":{},"rows":[{"label":"Baseline","lvef":62,"gls":-21,"nt":60,"trop":"norm"}],"cp":{},"surv":true},"highBaseline":{"visit":"baseline","therapy":"seq","cancer":"breast cancer","regimen":"ac","age":"65","her2Setting":"early","her2Agents":{"tras":true,"pert":true},"rf":{"htn":true,"dm":true,"obese":true},"rows":[{"label":"Baseline","lvef":53,"gls":-18.5,"nt":150,"trop":"norm"}],"cp":{"raas":true,"bb":true,"statin":true,"dex":true},"surv":true,"cpTouched":true},"mildGLS":{"visit":"followup","therapy":"ac","cancer":"lymphoma","regimen":"rchop","cyclesReceived":4,"age":"lt65","rf":{"htn":true},"rows":[{"label":"Baseline","lvef":60,"gls":-20,"nt":80,"trop":"norm"},{"label":"After cycle 2","lvef":59,"gls":-19,"nt":90,"trop":"norm"},{"label":"After cycle 4","lvef":56,"gls":-16.4,"nt":110,"trop":"norm"}],"symptoms":"none","phase":"ac","status":"cont","meds":{},"surv":true},"modLVEF":{"visit":"followup","therapy":"seq","cancer":"breast cancer","regimen":"ac","cyclesReceived":4,"age":"lt65","her2Setting":"early","her2Agents":{"tras":true,"pert":true},"rf":{},"rows":[{"label":"Baseline","lvef":60,"gls":-20,"nt":60,"trop":"norm"},{"label":"3 months","lvef":55,"gls":-18,"nt":85},{"label":"6 months","lvef":46,"gls":-15.1,"nt":240,"trop":"elev"}],"symptoms":"none","phase":"her2","status":"cont","meds":{},"surv":true},"symptomatic":{"visit":"followup","therapy":"ac","cancer":"sarcoma","regimen":"dox75","cyclesReceived":5,"age":"65","rf":{},"priorDE":0,"rows":[{"label":"Baseline","lvef":58,"gls":-19,"nt":100,"trop":"norm"},{"label":"Today","lvef":35,"gls":-11,"nt":2400,"trop":"elev"}],"symptoms":"moderate","phase":"ac","status":"held","meds":{},"surv":true},"survivor":{"visit":"followup","therapy":"ac","cancer":"lymphoma","regimen":"abvd","cyclesReceived":6,"age":"lt65","rf":{},"rows":[{"label":"Baseline","lvef":62,"gls":-21,"nt":50,"trop":"norm"},{"label":"12 months","lvef":60,"gls":-20.5,"nt":55,"trop":"norm"}],"symptoms":"none","phase":"done","mhd":"5","ctrcdHx":"none","meds":{},"surv":true}};
+const blank = () => ({visit:'baseline',therapy:'ac',cancer:'none',her2Setting:'early',her2Agents:{tras:true},regimen:'ac',customDrug:'doxorubicin',dosePerCycle:'',cyclesPlanned:'',cyclesReceived:'',priorDE:'',age:'lt65',rf:{},rows:[{label:'Baseline',lvef:'',gls:'',nt:'',trop:'nd'}],symptoms:'none',phase:'ac',status:'cont',meds:{},ctrcdHx:'none',mhd:'none',cp:{},cpTouched:false,evidence:true,surv:true,unicode:true,bullet:'•',npUln:125,npRise:30});
+let S = Object.assign(blank(), JSON.parse(JSON.stringify(EX.modLVEF)));
+
+const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+const set = (o, path, v) => { const ks = path.split('.'); let a = o; ks.slice(0, -1).forEach(k => { if (a[k] == null || typeof a[k] !== 'object') a[k] = {}; a = a[k]; }); a[ks[ks.length - 1]] = v; };
+const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('regimen').innerHTML = CO.REGIMENS.map(r => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('');
+
+function regDefaults() {
+  const r = CO.REGIMENS.find(x => x.id === S.regimen) || CO.REGIMENS[0];
+  return r;
+}
+
+function cpDefaults() {
+  if (S.cpTouched) return;
+  const b = CO.build(Object.assign({}, S, {visit:'baseline'}));
+  const hi = b.risks.some(r => r.tier === 'high' || r.tier === 'very high');
+  const acHi = b.risks.some(r => r.table === 'ac' && (r.tier === 'high' || r.tier === 'very high'));
+  S.cp = {raas: hi, bb: hi, statin: acHi, dex: false, lipo: false};
+}
+
+function phaseOpts() {
+  const th = S.therapy;
+  if (th === 'ac') return [['ac','Receiving anthracycline'],['done','Therapy completed']];
+  if (th === 'her2') return [['her2','Receiving HER2 therapy'],['done','Therapy completed']];
+  if (th === 'seq') return [['ac','Anthracycline phase'],['her2','HER2 phase'],['done','All therapy completed']];
+  return [['ac','Receiving combined therapy'],['done','Therapy completed']];
+}
+
+function syncForm() {
+  document.querySelectorAll('[data-seg]').forEach(g => {
+    const k = g.dataset.seg;
+    if (k === 'phase') {
+      const opts = phaseOpts();
+      if (!opts.some(o => o[0] === S.phase)) S.phase = opts[0][0];
+      g.innerHTML = opts.map(o => '<button type="button" data-v="' + o[0] + '">' + o[1] + '</button>').join('');
+    }
+    g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(get(S, k) === b.dataset.v)));
+  });
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const v = get(S, el.dataset.k);
+    if (el.type === 'checkbox') el.checked = !!v;
+    else if (document.activeElement !== el) el.value = v == null ? '' : v;
+  });
+  const r = regDefaults();
+  if (document.activeElement !== $('dosePerCycle') && (S.dosePerCycle === '' || S.dosePerCycle == null)) $('dosePerCycle').placeholder = r.dose;
+  $('cyclesPlanned').placeholder = r.cycles;
+  document.querySelectorAll('input[name=sym]').forEach(x => x.checked = x.value === (S.symptoms || 'none'));
+  const th = CO.THERAPY[S.therapy];
+  const fu = S.visit === 'followup';
+  $('her2box').hidden = !th.her2;
+  $('acbox').hidden = !th.ac;
+  $('drugwrap').hidden = S.regimen !== 'custom';
+  $('recwrap').hidden = !fu;
+  $('todaybox').hidden = !fu;
+  $('cpbox').hidden = fu;
+  $('statuswrap').hidden = S.phase === 'done';
+  $('survbox').hidden = S.phase !== 'done';
+  $('rowbtns').hidden = !fu;
+  document.querySelectorAll('[data-her2only]').forEach(x => x.hidden = !th.her2);
+  document.querySelectorAll('[data-aconly]').forEach(x => x.hidden = !th.ac);
+  renderRows();
+}
+
+function trLabel(v) { return {nd:'Not measured', norm:'Within 99th percentile', elev:'Above 99th percentile', rise:'Above 99th and rising'}[v]; }
+
+function renderRows() {
+  const fu = S.visit === 'followup';
+  if (!fu && S.rows.length > 1) { /* keep data but show baseline only */ }
+  const rows = fu ? S.rows : S.rows.slice(0, 1);
+  const tb = $('rows');
+  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.r : null;
+  if (focused && tb.contains(document.activeElement)) { updateRowNotes(); return; }
+  tb.innerHTML = rows.map((r, i) =>
+    '<tr><td><input type="text" id="r' + i + '_label" data-r="' + i + '.label" value="' + esc(r.label || '') + '" placeholder="' + (i ? 'e.g. After cycle 2' : 'Baseline') + '"></td>' +
+    '<td><input type="number" id="r' + i + '_lvef" data-r="' + i + '.lvef" inputmode="decimal" step="any" value="' + esc(r.lvef) + '"><small id="n' + i + '_l"></small></td>' +
+    '<td><input type="number" id="r' + i + '_gls" data-r="' + i + '.gls" inputmode="decimal" step="any" value="' + esc(r.gls) + '"><small id="n' + i + '_g"></small></td>' +
+    '<td><input type="number" id="r' + i + '_nt" data-r="' + i + '.nt" inputmode="decimal" step="any" value="' + esc(r.nt) + '"><small id="n' + i + '_n"></small></td>' +
+    '<td><select id="r' + i + '_trop" data-r="' + i + '.trop">' + ['nd','norm','elev','rise'].map(v => '<option value="' + v + '"' + ((r.trop || 'nd') === v ? ' selected' : '') + '>' + trLabel(v) + '</option>').join('') + '</select></td></tr>'
+  ).join('');
+  updateRowNotes();
+}
+
+function updateRowNotes() {
+  const n = CO.num, b = S.rows[0] || {};
+  const bl = n(b.lvef), bg = n(b.gls), bn = n(b.nt);
+  S.rows.forEach((r, i) => {
+    if (!i || !$('n' + i + '_l')) return;
+    const l = n(r.lvef), g = n(r.gls), nt = n(r.nt);
+    $('n' + i + '_l').innerHTML = (l != null && bl != null) ? (bl - l > 0 ? '<span class="dn">down ' + +(bl - l).toFixed(1) + '</span>' : (l - bl > 0 ? '<span class="up">up ' + +(l - bl).toFixed(1) + '</span>' : 'no change')) : '';
+    if (g != null && bg != null && bg !== 0) { const rel = (Math.abs(bg) - Math.abs(g)) / Math.abs(bg) * 100; $('n' + i + '_g').innerHTML = rel > 0 ? '<span class="' + (rel > 15 ? 'dn' : '') + '">' + rel.toFixed(1) + '% rel. decline</span>' : 'no decline'; } else $('n' + i + '_g').textContent = '';
+    $('n' + i + '_n').textContent = (nt != null && bn) ? ((nt - bn) / bn * 100 >= 0 ? '+' : '') + Math.round((nt - bn) / bn * 100) + '%' : '';
+  });
+  const pts = (S.visit === 'followup' ? S.rows : S.rows.slice(0, 1)).map(r => ({l: r.label || '', v: n(r.nt)})).filter(p => p.v != null);
+  $('sparkwrap').hidden = pts.length < 2;
+  const mx = Math.max(...pts.map(p => p.v), n(S.npUln) || 125);
+  $('spark').innerHTML = pts.map(p => '<div title="' + esc(p.l) + '" style="height:' + Math.max(4, p.v / mx * 100) + '%;' + (p.v >= (n(S.npUln) || 125) ? '' : 'opacity:.55') + '"><span>' + esc(p.v) + '</span></div>').join('');
+}
+
+function tierPill(t) { return '<span class="tier t-' + t.replace(' ', '') + '">' + t + '</span>'; }
+
+function render() {
+  cpDefaults();
+  const res = CO.build(S);
+  // exposure
+  if (res.ex) {
+    const e = res.ex;
+    $('exout').innerHTML = [
+      ['Per cycle', e.perCycleDE + ' mg/m²'],
+      ['Planned course', e.plannedDE + ' mg/m²'],
+      S.visit === 'followup' && e.receivedDE != null ? ['Received', e.receivedDE + ' mg/m²'] : null,
+      e.prior > 0 ? ['Lifetime planned', e.lifetimePlanned + ' mg/m²'] : null,
+      ['Reaches 250', e.cycleAt250 === null ? 'not with this plan' : e.cycleAt250 === 0 ? 'already' : 'after cycle ' + e.cycleAt250]
+    ].filter(Boolean).map(x => '<span class="pill">' + x[0] + ': <b>' + esc(x[1]) + '</b></span>').join('');
+  }
+  $('riskout').innerHTML = res.risks.map(r => '<div>' + (r.table === 'ac' ? 'Anthracycline' : 'HER2 therapy') + ': ' + tierPill(r.tier) + ' <span class="hint">' + esc(r.factors.length ? r.factors.map(f => f.label).join(', ') + (r.points ? ' (' + r.points + ' medium points)' : '') : 'no risk factors') + '</span></div>').join('');
+  const hi = res.risks.some(r => r.tier === 'high' || r.tier === 'very high');
+  $('cphint').textContent = hi ? 'High or very high risk: 2022 ESC suggests ACE-I/ARB and beta-blocker' + (CO.THERAPY[S.therapy].ac ? ', and a statin with anthracycline; dexrazoxane or liposomal doxorubicin are options' : '') + '. Preselected from risk; change as you see fit.' : 'Low or moderate risk: no routine pharmacologic cardioprotection. Tick anything you are starting anyway.';
+  // summary
+  const sm = res.risks.map(r => '<span class="pill">' + (r.table === 'ac' ? 'Anthracycline' : 'HER2') + ' risk ' + tierPill(r.tier) + '</span>');
+  if (res.cls) {
+    const c = res.cls;
+    const txt = c.type === 'none' ? 'No CTRCD' : c.type === 'indeterminate' ? 'Indeterminate' : (c.type === 'symptomatic' ? 'Symptomatic ' : 'Asymptomatic ') + c.grade + ' CTRCD';
+    sm.push('<span class="pill"><b>' + esc(txt) + '</b></span>');
+  }
+  if (res.t && res.t.relG !== undefined) sm.push('<span class="pill">GLS ' + (res.t.relG > 0 ? res.t.relG + '% rel. decline' : 'no decline') + '</span>');
+  if (res.t && res.t.dL !== undefined) sm.push('<span class="pill">LVEF ' + (res.t.dL > 0 ? 'down ' + res.t.dL : res.t.dL < 0 ? 'up ' + (-res.t.dL) : 'unchanged') + '</span>');
+  $('sum').innerHTML = sm.join('');
+  const text = CO.render(res.lines, {bullet: S.bullet || '•', unicode: S.unicode !== false});
+  $('note').innerHTML = text.split('\n').map((ln, i) => res.lines[i] && res.lines[i].h ? '<span class="h">' + esc(ln) + '</span>' : esc(ln)).join('\n');
+  $('note').dataset.text = text;
+}
+
+function update() { syncForm(); render(); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-seg] button');
+  if (!b) return;
+  const k = b.closest('[data-seg]').dataset.seg;
+  set(S, k, b.dataset.v);
+  if (k === 'therapy') { S.phase = phaseOpts()[0][0]; }
+  if (k === 'visit' && b.dataset.v === 'followup' && S.rows.length < 2) S.rows.push({label: '', lvef: '', gls: '', nt: '', trop: 'nd'});
+  update();
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.k) {
+    let v = el.type === 'checkbox' ? el.checked : el.value;
+    set(S, el.dataset.k, v);
+    if (el.dataset.k.startsWith('cp.')) S.cpTouched = true;
+    if (el.dataset.k === 'regimen') { S.dosePerCycle = ''; S.cyclesPlanned = ''; }
+    if (el.id === 'regimen' || el.type === 'checkbox' || el.tagName === 'SELECT') syncForm();
+    render();
+  } else if (el.dataset.r) {
+    const [i, f] = el.dataset.r.split('.');
+    S.rows[+i][f] = el.value;
+    updateRowNotes(); render();
+  } else if (el.name === 'sym') {
+    S.symptoms = el.value; render();
+  }
+});
+
+$('addrow').onclick = () => { S.rows.push({label: '', lvef: '', gls: '', nt: '', trop: 'nd'}); renderRows(); render(); };
+$('delrow').onclick = () => { if (S.rows.length > 2) { S.rows.pop(); renderRows(); render(); } };
+
+$('preset').onchange = () => {
+  const v = $('preset').value;
+  if (!v) return;
+  S = Object.assign(blank(), v === 'blank' ? {} : JSON.parse(JSON.stringify(EX[v])));
+  $('exnote').textContent = v === 'blank' ? '' : 'Example values, not a patient.';
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  $('rows').innerHTML = '';
+  update();
+};
+
+$('copy').onclick = () => {
+  const text = $('note').dataset.text || '';
+  const done = ok => { $('copied').textContent = ok ? 'Copied' : 'Select the text and copy'; setTimeout(() => $('copied').textContent = '', 2500); };
+  const fallback = () => {
+    const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} ta.remove(); done(ok);
+  };
+  try { navigator.clipboard.writeText(text).then(() => done(true), fallback); } catch (x) { fallback(); }
+};
+
+$('exnote').textContent = 'Example values, not a patient.';
+update();
+}
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const IEX = {"suspected":{"setting":"suspected","regimen":"ctla4","cancer":"melanoma","days":21,"doses":1,"sym":{"fat":true,"myal":true},"hemo":"stable","tropType":"tni","tropUln":34,"trop":[{"label":"Day 1","v":180},{"label":"6 h","v":260}],"ck":1450,"ckUln":200,"nt":410,"ecg":{"cond":true},"lvef":58,"cmr":"nd","emb":"nd","myositis":"poss","mg":"none","acsExcl":false,"admit":true,"evidence":true},"confirmedSevere":{"setting":"confirmed","regimen":"pd1","cancer":"non-small cell lung cancer","days":28,"doses":2,"sym":{"dysp":true,"ocul":true,"myal":true},"hemo":"stable","tropType":"tni","tropUln":34,"trop":[{"label":"Admission","v":2100},{"label":"Day 2","v":3400}],"ck":6200,"ckUln":200,"nt":2300,"ecg":{"avb":true,"cond":true},"lvef":45,"cmr":"nd","emb":"pos","myositis":"conf","mg":"conf","acsExcl":true,"onSteroid":false,"weight":78,"mpDose":"1000","taper":"esc","second":{},"evidence":true,"atrium":true,"thymoma":false},"confirmedNonSevere":{"setting":"confirmed","regimen":"pd1","cancer":"renal cell carcinoma","days":40,"doses":3,"sym":{"chest":true},"hemo":"stable","tropType":"tnt","tropUln":14,"trop":[{"label":"Admission","v":120},{"label":"Day 2","v":160}],"nt":300,"ecg":{},"lvef":60,"cmr":"diag","emb":"nd","myositis":"none","mg":"none","acsExcl":true,"onSteroid":false,"weight":92,"mpDose":"1000","taper":"esc","second":{},"atrium":true},"refractory":{"setting":"confirmed","regimen":"lag3","days":35,"doses":2,"sym":{"dysp":true},"hemo":"hf","tropType":"tni","tropUln":34,"trop":[{"label":"Admission","v":900},{"label":"Day 2","v":1500},{"label":"Day 4","v":1300}],"ecg":{"nsvt":true},"lvef":42,"cmr":"diag","emb":"nd","myositis":"none","mg":"none","acsExcl":true,"onSteroid":true,"pulseDays":4,"weight":70,"mpDose":"1000","second":{},"atrium":true},"smoldering":{"setting":"confirmed","regimen":"pd1","days":60,"doses":4,"sym":{},"hemo":"stable","tropType":"tni","tropUln":34,"trop":[{"label":"Screen","v":90},{"label":"Repeat","v":95}],"ecg":{},"lvef":62,"cmr":"diag","emb":"nd","myositis":"none","mg":"none","acsExcl":true,"onSteroid":false,"weight":65,"lowDoseOk":true,"second":{},"atrium":true},"followupRechal":{"setting":"followup","regimen":"pd1","cancer":"melanoma","sym":{},"tropType":"tni","tropUln":34,"trop":[{"label":"Peak","v":800},{"label":"Week 6","v":60},{"label":"Week 14","v":20}],"lvef":59,"myositis":"none","mg":"none","offIS":true,"cmrRes":"lge","indexSev":"nonsevere","rechal":"yes","oncNeed":true,"evidence":true},"followupFlare":{"setting":"followup","regimen":"ctla4","sym":{},"tropType":"tni","tropUln":34,"trop":[{"label":"Week 4","v":60},{"label":"Week 6","v":140}],"lvef":55,"myositis":"none","mg":"none","predNow":20,"indexSev":"severe","rechal":"yes"}};
+const iblank = () => ({setting:'suspected',regimen:'pd1',cancer:'none',days:'',doses:'',sym:{},hemo:'stable',tropType:'tni',tropUln:'',trop:[{label:'',v:''}],ck:'',ckUln:'',nt:'',ecg:{},lvef:'',gls:'',cmr:'nd',emb:'nd',rwma:false,lvDrop:false,acsExcl:false,myositis:'none',mg:'none',otherIrae:{},thymoma:false,resp:false,empiric:false,admit:true,onSteroid:false,worse:false,lowDoseOk:false,pulseDays:'',weight:'',mpDose:'1000',taper:'esc',second:{},plan2:{},dosing:true,indexSev:'nonsevere',predNow:'',cmrRes:'nd',offIS:false,lvRecovered:false,indexOverlap:false,oncNeed:false,rechal:'yes',evidence:true,atrium:true,unicode:true,bullet:'•'});
+let T = Object.assign(iblank(), JSON.parse(JSON.stringify(IEX.confirmedSevere)));
+const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+const set = (o, p, v) => { const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach(k => { if (a[k] == null || typeof a[k] !== 'object') a[k] = {}; a = a[k]; }); a[ks[ks.length - 1]] = v; };
+const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function rowsHtml() {
+  const tb = $('i_rows');
+  if (tb.contains(document.activeElement)) return;
+  tb.innerHTML = T.trop.map((r, i) => '<tr><td><input type="text" id="it' + i + '_l" data-it="' + i + '.label" value="' + esc(r.label) + '" placeholder="' + (i ? 'e.g. Day 2' : 'e.g. Admission') + '"></td><td><input type="number" id="it' + i + '_v" data-it="' + i + '.v" inputmode="decimal" step="any" value="' + esc(r.v) + '"></td></tr>').join('');
+}
+function spark(res) {
+  const pts = T.trop.map(r => ({l: r.label, v: ICI.num(r.v)})).filter(p => p.v != null);
+  $('i_sparkwrap').hidden = pts.length < 2;
+  const uln = ICI.num(T.tropUln);
+  const mx = Math.max(...pts.map(p => p.v), uln || 0) || 1;
+  $('i_spark').innerHTML = pts.map(p => '<div title="' + esc(p.l) + '" style="height:' + Math.max(4, p.v / mx * 100) + '%"><span>' + esc(p.v) + '</span></div>').join('') + (uln ? '<i style="position:absolute;left:0;right:0;bottom:' + (6 + uln / mx * 52) + 'px;border-top:2px dashed var(--mute)"></i>' : '');
+}
+function sync() {
+  document.querySelectorAll('[data-iseg]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(get(T, g.dataset.iseg) === b.dataset.v))));
+  document.querySelectorAll('[data-i]').forEach(el => { const v = get(T, el.dataset.i); if (el.type === 'checkbox') el.checked = !!v; else if (document.activeElement !== el) el.value = v == null ? '' : v; });
+  $('io_ev').checked = T.evidence !== false; $('io_atr').checked = T.atrium !== false; $('io_uni').checked = T.unicode !== false; $('io_dose').checked = T.dosing !== false;
+  const st = T.setting;
+  $('i_txbox').hidden = st === 'followup';
+  $('i_fubox').hidden = st !== 'followup';
+  $('i_empwrap').hidden = st !== 'suspected';
+  $('i_admitwrap').hidden = st !== 'suspected';
+  rowsHtml();
+}
+function txt(res) {
+  let out = res.lines.map(l => typeof l === 'object' ? l.text : (T.bullet || '•') + ' ' + l).join('\n');
+  if (T.unicode !== false) out = out.replace(/ > /g, ' → ').replace(/>=\s?/g, '≥').replace(/<=\s?/g, '≤').replace(/at least (\d)/g, '≥$1');
+  return out.replace(/—/g, ', ');
+}
+function render() {
+  const res = ICI.build(T);
+  const dxT = {definite:'Definite myocarditis', clinical:'Clinical myocarditis', possible:'Possible myocarditis', unlikely:'Myocarditis unlikely'}[res.dx.status];
+  const pills = [];
+  if (T.setting !== 'followup') { pills.push('<span class="pill"><b>' + dxT + '</b></span>'); if (res.dx.status !== 'unlikely') pills.push('<span class="pill">' + res.sv.sev + '</span>'); }
+  if (res.rf) pills.push('<span class="pill"><b>Steroid-refractory</b></span>');
+  if (res.tt.peakX) pills.push('<span class="pill">Troponin peak ' + (Math.round(res.tt.peakX * 10) / 10) + 'x ULN' + (res.tt.dir ? ', ' + res.tt.dir : '') + '</span>');
+  $('i_sum').innerHTML = pills.join('');
+  const t = txt(res);
+  $('i_note').innerHTML = t.split('\n').map((ln, i) => res.lines[i] && res.lines[i].h ? '<span class="h">' + esc(ln) + '</span>' : esc(ln)).join('\n');
+  $('i_note').dataset.text = t;
+  spark(res);
+}
+const tab = $('tab-ici');
+tab.addEventListener('click', e => {
+  const b = e.target.closest('[data-iseg] button'); if (!b) return;
+  set(T, b.closest('[data-iseg]').dataset.iseg, b.dataset.v); sync(); render();
+});
+tab.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.i) { set(T, el.dataset.i, el.type === 'checkbox' ? el.checked : el.value); if (el.type === 'checkbox' || el.tagName === 'SELECT') sync(); render(); }
+  else if (el.dataset.it) { const [i, f] = el.dataset.it.split('.'); T.trop[+i][f] = el.value; render(); }
+});
+$('i_add').onclick = () => { T.trop.push({label: '', v: ''}); rowsHtml(); render(); };
+$('i_del').onclick = () => { if (T.trop.length > 1) { T.trop.pop(); rowsHtml(); render(); } };
+$('i_copy').onclick = () => {
+  const text = $('i_note').dataset.text || '';
+  const done = ok => { $('i_copied').textContent = ok ? 'Copied' : 'Select the text and copy'; setTimeout(() => $('i_copied').textContent = '', 2500); };
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} ta.remove(); done(ok); };
+  try { navigator.clipboard.writeText(text).then(() => done(true), fb); } catch (x) { fb(); }
+};
+window.__iciPreset = (v) => { T = Object.assign(iblank(), v === 'blank' ? {} : JSON.parse(JSON.stringify(IEX[v]))); $('i_rows').innerHTML = ''; sync(); render(); };
+sync(); render();
+
+/* tabs */
+const tabs = [['anthracycline-her2', 'tab-ac'], ['ici-myocarditis', 'tab-ici']];
+function show(name) {
+  const n = tabs.some(t => t[0] === name) ? name : 'anthracycline-her2';
+  tabs.forEach(([h, id]) => { $(id).hidden = h !== n; });
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === n)));
+  $('preset').hidden = n !== 'anthracycline-her2'; $('ipreset').hidden = n !== 'ici-myocarditis';
+  $('exnote').textContent = 'Example values, not a patient.';
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { try { history.replaceState(null, '', '#' + b.dataset.tab); } catch (x) {} show(b.dataset.tab); });
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+$('ipreset').onchange = () => { const v = $('ipreset').value; if (!v) return; window.__iciPreset(v); $('exnote').textContent = v === 'blank' ? '' : 'Example values, not a patient.'; };
+show(location.hash.slice(1));
+}
+</script>
+
+</body>
+</html>
