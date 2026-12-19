@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cardio-oncology A&amp;P builder</title>
-<meta name="claude:search" content="A click-through decision tree for cardio-oncology visits, with tabs for anthracycline or HER2-targeted therapy and for immune checkpoint inhibitor myocarditis. The clinician enters risk factors, regimen, imaging, troponin and other findings, and the page writes assessment and plan bullets to copy into a clinic note. Crimson and cream two-column layout with the generated note on the right. Also called an A&P generator or cardiotoxicity note builder.">
+<meta name="claude:search" content="A click-through decision tree for cardio-oncology visits, with tabs for anthracycline or HER2-targeted therapy, immune checkpoint inhibitor myocarditis, and cardiac evaluation before and after hematopoietic stem cell (bone marrow) transplant. The clinician enters risk factors, regimen, imaging, troponin and other findings, and the page writes assessment and plan bullets to copy into a clinic note. Crimson and cream two-column layout with the generated note on the right. Also called an A&P generator or cardiotoxicity note builder.">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fbf6ec,#181012);--panel:light-dark(#f3e9d6,#241a1c);--line:light-dark(#e2d3b8,#3a2a2d);
@@ -68,12 +68,12 @@ td small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .card .top .btn{border-color:var(--on);color:var(--on)}
 .card .top .btn.pri{background:var(--on);color:#6c1022}
 .sum{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}
-#note,#i_note{margin:0;padding:14px 16px 18px;white-space:pre-wrap;font:15px/1.55 "Segoe UI",system-ui,sans-serif;max-height:calc(100vh - 220px);overflow:auto}
-@media(max-width:980px){#note,#i_note{max-height:none}}
-#note .h,#i_note .h{font-weight:700;color:var(--cr)}
+#note,#i_note,#h_note{margin:0;padding:14px 16px 18px;white-space:pre-wrap;font:15px/1.55 "Segoe UI",system-ui,sans-serif;max-height:calc(100vh - 220px);overflow:auto}
+@media(max-width:980px){#note,#i_note,#h_note{max-height:none}}
+#note .h,#i_note .h,#h_note .h{font-weight:700;color:var(--cr)}
 .opts{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 16px 14px;border-top:1px solid var(--line);font-size:14px}
 .opts label{display:flex;gap:8px;align-items:center;min-height:36px}
-#copied,#i_copied{font-size:14px}
+#copied,#i_copied,#h_copied{font-size:14px}
 .src{font-size:14px;color:var(--mute)}
 .src li{margin:4px 0}
 .src a{color:var(--cr)}
@@ -85,11 +85,12 @@ td small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 <body>
 <header>
   <h1>Cardio-oncology A&amp;P builder</h1>
-  <p>Anthracycline and HER2-targeted therapy, and immune checkpoint inhibitor myocarditis. Clinical values only: nothing is saved, and nothing leaves this page.</p>
+  <p>Anthracycline and HER2-targeted therapy, immune checkpoint inhibitor myocarditis, and stem cell transplant cardiac evaluation. Clinical values only: nothing is saved, and nothing leaves this page.</p>
   <div class="bar">
     <div class="seg tabs" role="tablist">
       <button type="button" data-tab="anthracycline-her2">Anthracycline and HER2</button>
       <button type="button" data-tab="ici-myocarditis">ICI myocarditis</button>
+      <button type="button" data-tab="hsct">Stem cell transplant</button>
     </div>
     <label class="f" style="color:#f0dcc4;flex-direction:row;align-items:center;gap:10px">Start from
       <select id="ipreset" style="width:auto" hidden>
@@ -102,6 +103,17 @@ td small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
         <option value="smoldering">Example: smoldering, incidental troponin</option>
         <option value="followupRechal">Example: recovered, rechallenge question</option>
         <option value="followupFlare">Example: troponin rising on taper</option>
+      </select>
+      <select id="hpreset" style="width:auto" hidden>
+        <option value="">Choose an example or blank</option>
+        <option value="blank">Blank form</option>
+        <option value="preAlloHigh">Example: allogeneic for AML, CAD, poor exercise tolerance, PTCy</option>
+        <option value="preAutoMyeloma">Example: autologous melphalan 200 for myeloma, prior AF</option>
+        <option value="preAL">Example: AL amyloidosis with cardiac involvement</option>
+        <option value="preLowEF">Example: allogeneic Cy/TBI, LVEF 42% after anthracycline</option>
+        <option value="preLow">Example: low-risk autologous for myeloma</option>
+        <option value="post3">Example: 3 months after allogeneic, AF and LVEF drop</option>
+        <option value="postAnnual">Example: survivorship visit with chronic GVHD</option>
       </select>
       <select id="preset" style="width:auto">
         <option value="">Choose an example or blank</option>
@@ -518,6 +530,212 @@ td small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
       <label><input type="checkbox" id="io_dose" data-i="dosing">Dosing and monitoring</label>
       <label><input type="checkbox" id="io_uni" data-i="unicode">Symbols (≥, →)</label>
       <label>Bullet <select id="io_bul" data-i="bullet" style="width:auto;min-height:36px"><option value="•">•</option><option value="-">-</option></select></label>
+    </div>
+  </div>
+</aside>
+</main>
+<main id="tab-hsct" hidden>
+<div id="hform">
+
+<section>
+  <h2>Visit and transplant</h2>
+  <div class="seg" data-hseg="visit">
+    <button type="button" data-v="pre">Pre-transplant evaluation</button>
+    <button type="button" data-v="post">Post-transplant follow-up</button>
+  </div>
+  <h3>Transplant type</h3>
+  <div class="seg" data-hseg="type">
+    <button type="button" data-v="auto">Autologous</button>
+    <button type="button" data-v="allo">Allogeneic</button>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <label class="f">Indication
+      <select id="h_indication" data-h="indication"><option value="none">Not stated</option><option>multiple myeloma</option><option>AL amyloidosis</option><option>Hodgkin lymphoma</option><option>non-Hodgkin lymphoma</option><option>acute myeloid leukemia</option><option>acute lymphoblastic leukemia</option><option>myelodysplastic syndrome</option><option>myelofibrosis</option><option>aplastic anemia</option><option>other indication</option></select>
+    </label>
+    <label class="f">Conditioning
+      <select id="h_cond" data-h="cond"><option value="nd">Not known yet</option><option value="mel200">Melphalan 200</option><option value="mel140">Melphalan 140</option><option value="beam">BEAM</option><option value="flumel">Fludarabine/melphalan</option><option value="flubu">Fludarabine/busulfan</option><option value="bucy">Busulfan/cyclophosphamide</option><option value="cytbi">Cyclophosphamide/TBI</option><option value="flucy">Fludarabine/cyclophosphamide, low-dose TBI</option><option value="other">Other</option></select>
+    </label>
+    <label class="f">Age (years)<input type="number" id="h_age" data-h="age" inputmode="numeric" min="0"></label>
+  </div>
+  <div class="checks" style="margin-top:8px" id="h_allowrap">
+    <label><input type="checkbox" id="h_ptcy" data-h="ptcy">Post-transplant cyclophosphamide</label>
+  </div>
+  <div id="h_tpwrap">
+    <h3>Time since transplant</h3>
+    <div class="seg" data-hseg="tp">
+      <button type="button" data-v="3m">About 3 months</button>
+      <button type="button" data-v="12m">About 12 months</button>
+      <button type="button" data-v="annual">More than 1 year</button>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Cardiovascular history</h2>
+  <h3>Disease</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="h_c_cad" data-h="cvd.cad">Coronary artery disease</label>
+    <label><input type="checkbox" id="h_c_hf" data-h="cvd.hf">Heart failure (any LVEF)</label>
+    <label><input type="checkbox" id="h_c_pad" data-h="cvd.pad">PAD, carotid disease or aortic aneurysm</label>
+    <label><input type="checkbox" id="h_c_af" data-h="cvd.af">Atrial fibrillation or flutter</label>
+    <label><input type="checkbox" id="h_c_valve" data-h="cvd.valve">Moderate or severe valve disease</label>
+    <label><input type="checkbox" id="h_vsev" data-h="valveSevere">Severe valve disease, not yet treated</label>
+    <label><input type="checkbox" id="h_c_ctrcd" data-h="cvd.ctrcd">Prior cancer therapy-related cardiac dysfunction</label>
+  </div>
+  <h3>Risk factors</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="h_r_htn" data-h="rf.htn">Hypertension</label>
+    <label><input type="checkbox" id="h_r_dm" data-h="rf.dm">Diabetes</label>
+    <label><input type="checkbox" id="h_r_dl" data-h="rf.dl">Dyslipidemia</label>
+    <label><input type="checkbox" id="h_r_smoke" data-h="rf.smoke">Current smoker</label>
+    <label><input type="checkbox" id="h_r_obese" data-h="rf.obese">Obesity (BMI 30 or more)</label>
+    <label><input type="checkbox" id="h_r_ckd" data-h="rf.ckd">Chronic kidney disease</label>
+    <label><input type="checkbox" id="h_black" data-h="black">Black race (a CARE-BMT score item)</label>
+  </div>
+  <div class="grid" style="margin-top:10px">
+    <label class="f">Creatinine (mg/dL)<input type="number" id="h_cr" data-h="cr" inputmode="decimal" step="any"></label>
+    <label class="f">Triglycerides (mg/dL)<input type="number" id="h_tg" data-h="tg" inputmode="decimal" step="any"></label>
+  </div>
+</section>
+
+<section>
+  <h2>Prior cancer therapy</h2>
+  <div class="grid">
+    <label class="f">Anthracycline, doxorubicin-equivalent (mg/m²)<input type="number" id="h_dox" data-h="doxEq" inputmode="decimal" step="any"></label>
+  </div>
+  <p class="hint" style="margin-top:6px">The first tab converts regimens to doxorubicin-equivalent dose if you need it.</p>
+  <div class="checks">
+    <label><input type="checkbox" id="h_rt" data-h="chestRT">Chest or mediastinal radiotherapy</label>
+    <label><input type="checkbox" id="h_p_carf" data-h="prior.carf">Carfilzomib</label>
+    <label><input type="checkbox" id="h_p_btki" data-h="prior.btki">BTK inhibitor</label>
+    <label><input type="checkbox" id="h_p_ici" data-h="prior.ici">Checkpoint inhibitor</label>
+    <label><input type="checkbox" id="h_p_cy" data-h="prior.cy">Cyclophosphamide</label>
+  </div>
+</section>
+
+<section>
+  <h2>ECG, echo and biomarkers</h2>
+  <h3>ECG</h3>
+  <div class="seg" data-hseg="ecgDone"><button type="button" data-v="nd">Not done</button><button type="button" data-v="done">Done</button></div>
+  <div id="h_ecgwrap">
+    <div class="checks" style="margin-top:8px">
+      <label><input type="checkbox" id="h_e_af" data-h="ecg.af">Atrial fibrillation or flutter</label>
+      <label><input type="checkbox" id="h_e_cond" data-h="ecg.cond">Conduction disease</label>
+      <label><input type="checkbox" id="h_e_q" data-h="ecg.qwave">Pathologic Q waves</label>
+      <label><input type="checkbox" id="h_e_lowv" data-h="ecg.lowv">Low QRS voltage</label>
+    </div>
+    <div class="grid" style="margin-top:8px">
+      <label class="f">QTc, Fridericia (ms)<input type="number" id="h_qtc" data-h="qtc" inputmode="numeric"></label>
+    </div>
+  </div>
+  <h3>Echo</h3>
+  <div class="grid">
+    <label class="f" id="h_prelvwrap">Pre-transplant LVEF %<input type="number" id="h_prelvef" data-h="preLvef" inputmode="decimal" step="any"></label>
+    <label class="f"><span id="h_lvlab">LVEF %</span><input type="number" id="h_lvef" data-h="lvef" inputmode="decimal" step="any"></label>
+    <label class="f" id="h_preglswrap">Pre-transplant GLS %<input type="number" id="h_pregls" data-h="preGls" inputmode="decimal" step="any"></label>
+    <label class="f"><span id="h_glslab">GLS %</span><input type="number" id="h_gls" data-h="gls" inputmode="decimal" step="any"></label>
+    <label class="f">Pericardial effusion
+      <select id="h_eff" data-h="effusion"><option value="none">None</option><option value="small">Small</option><option value="mod">Moderate or larger</option></select>
+    </label>
+  </div>
+  <div class="checks" style="margin-top:8px">
+    <label><input type="checkbox" id="h_wall" data-h="wall">Increased wall thickness or apical sparing</label>
+    <label><input type="checkbox" id="h_poor" data-h="poorWin">Limited echo windows</label>
+  </div>
+  <h3>Biomarkers</h3>
+  <div class="seg" data-hseg="tropType"><button type="button" data-v="tni">hs-cTnI</button><button type="button" data-v="tnt">hs-cTnT</button></div>
+  <div class="grid" style="margin-top:10px">
+    <label class="f" id="h_prentwrap">Pre-transplant NT-proBNP (pg/mL)<input type="number" id="h_prent" data-h="preNt" inputmode="decimal" step="any"></label>
+    <label class="f">NT-proBNP (pg/mL)<input type="number" id="h_nt" data-h="nt" inputmode="decimal" step="any"></label>
+    <label class="f">Troponin (ng/L)<input type="number" id="h_trop" data-h="trop" inputmode="decimal" step="any"></label>
+    <label class="f">Troponin 99th percentile (ng/L)<input type="number" id="h_uln" data-h="tropUln" inputmode="decimal" step="any"></label>
+  </div>
+</section>
+
+<section>
+  <h2>Symptoms and functional capacity</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="h_s_angina" data-h="sym.angina">Angina</label>
+    <label><input type="checkbox" id="h_s_dysp" data-h="sym.dysp">Exertional dyspnea</label>
+    <label><input type="checkbox" id="h_s_palp" data-h="sym.palp">Palpitations</label>
+    <label><input type="checkbox" id="h_s_sync" data-h="sym.sync">Syncope</label>
+  </div>
+  <h3>NYHA class</h3>
+  <div class="seg" data-hseg="nyha"><button type="button" data-v="1">I</button><button type="button" data-v="2">II</button><button type="button" data-v="3">III</button><button type="button" data-v="4">IV</button></div>
+  <h3>Exercise tolerance</h3>
+  <div class="seg" data-hseg="mets"><button type="button" data-v="ge4">4 or more METs, no symptoms</button><button type="button" data-v="lt4">Under 4 METs</button><button type="button" data-v="unk">Not known</button></div>
+  <div class="grid" style="margin-top:10px">
+    <label class="f">Peak VO2 on CPET (mL/kg/min, optional)<input type="number" id="h_vo2" data-h="vo2" inputmode="decimal" step="any"></label>
+  </div>
+</section>
+
+<section id="h_prebox">
+  <h2>Further testing</h2>
+  <div class="grid">
+    <label class="f">Ischemia testing
+      <select id="h_isch" data-h="isch"><option value="nd">Not done</option><option value="neg">Negative</option><option value="pos">Ischemia, not high-risk</option><option value="hr">Left main or 3-vessel, or extensive ischemia</option></select>
+    </label>
+    <label class="f">CMR
+      <select id="h_cmr" data-h="cmr"><option value="nd">Not done</option><option value="normal">Normal</option><option value="amyloid">Cardiac amyloidosis</option><option value="cm">Cardiomyopathy</option></select>
+    </label>
+  </div>
+  <div id="h_albox">
+    <h3>AL amyloidosis transplant criteria</h3>
+    <div class="grid">
+      <label class="f">Supine systolic BP (mm Hg)<input type="number" id="h_sbp" data-h="sbp" inputmode="numeric"></label>
+      <label class="f">eGFR (mL/min/1.73 m²)<input type="number" id="h_egfr" data-h="egfr" inputmode="decimal" step="any"></label>
+    </div>
+    <p class="hint" style="margin-top:6px">Troponin limit: below 60 ng/L for hs-cTnT, or below 0.1 ng/mL (100 ng/L) for troponin I.</p>
+  </div>
+</section>
+
+<section id="h_postbox">
+  <h2>Since transplant</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="h_v_af" data-h="events.af">Atrial fibrillation or flutter</label>
+    <label><input type="checkbox" id="h_v_hf" data-h="events.hf">Heart failure or LV dysfunction</label>
+    <label><input type="checkbox" id="h_v_peric" data-h="events.peric">Pericardial effusion or pericarditis</label>
+    <label><input type="checkbox" id="h_v_acs" data-h="events.acs">Acute coronary syndrome</label>
+    <label><input type="checkbox" id="h_v_vt" data-h="events.vt">Ventricular arrhythmia</label>
+  </div>
+  <div id="h_gvhdwrap">
+    <h3>GVHD</h3>
+    <div class="seg" data-hseg="gvhd"><button type="button" data-v="none">None</button><button type="button" data-v="acute">Acute</button><button type="button" data-v="chronic">Chronic</button></div>
+  </div>
+  <h3>Current immunosuppression</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="h_m_cni" data-h="ism.cni">Calcineurin inhibitor</label>
+    <label><input type="checkbox" id="h_m_siro" data-h="ism.siro">Sirolimus</label>
+    <label><input type="checkbox" id="h_m_ster" data-h="ism.steroid">Corticosteroids</label>
+    <label><input type="checkbox" id="h_m_rux" data-h="ism.rux">Ruxolitinib</label>
+  </div>
+</section>
+
+<section>
+  <h2>Sources for this tab</h2>
+  <ol class="src">
+    <li>Lyon AR, et al. 2022 ESC cardio-oncology guideline, HSCT section (Recommendation Table 22, Figure 24), as summarized by Gent DG, et al. JACC CardioOncol 2024;6:475-95 (<a href="https://doi.org/10.1016/j.jaccao.2024.06.004">doi</a>) and Sándor Z, et al. 2026 review (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13653288/">PMC</a>). Baseline ECG, TTE and NT-proBNP before HSCT; risk groups; follow-up at 3 and 12 months, then yearly. Gent 2024 also supplies the conditioning toxicity table and the case against routine biomarkers and stress testing.</li>
+    <li>Hayek SS, et al. AHA scientific statement on cardiovascular management of HSCT. Circulation 2024;149:e1113-27. <a href="https://doi.org/10.1161/CIR.0000000000001220">doi:10.1161/CIR.0000000000001220</a>. Four-step evaluation, high-risk CV disease, the LVEF 35% exclusion most centers use, 4 METs, ischemia testing, regimen data.</li>
+    <li>Vasbinder A, et al. The CARE-BMT risk score. J Am Heart Assoc 2024;13:e033599. <a href="https://doi.org/10.1161/JAHA.123.033599">doi:10.1161/JAHA.123.033599</a>. Points, risk groups and 5-year event rates.</li>
+    <li>Duléry R, et al. Early cardiac toxicity with post-transplant cyclophosphamide. JACC CardioOncol 2021;3:250-9. <a href="https://doi.org/10.1016/j.jaccao.2021.02.011">doi:10.1016/j.jaccao.2021.02.011</a>.</li>
+    <li>Rotz SJ, et al. International survivorship recommendations, 2023 update. Transplant Cell Ther 2024;30:349-85. <a href="https://doi.org/10.1016/j.jtct.2023.12.001">doi:10.1016/j.jtct.2023.12.001</a>. Lipid, HbA1c, BP and echo screening after HSCT.</li>
+    <li>Sanchorawala V, et al. EHA-ISA guidelines for high-dose chemotherapy and SCT in AL amyloidosis. Amyloid 2022;29:1-7. <a href="https://doi.org/10.1080/13506129.2021.2002841">doi:10.1080/13506129.2021.2002841</a>. Cardiac and other eligibility criteria.</li>
+  </ol>
+  <p class="calls">Built-in judgment calls: the 2022 ESC high-risk group is taken as allogeneic transplant, known cardiovascular disease (or LVEF below 50%), anthracycline 250 mg/m² or more, chest radiotherapy, 2 or more risk factors, high-dose cyclophosphamide or myeloablative TBI conditioning, and GVHD; melphalan and busulfan alone do not count, since nearly every regimen has an alkylator. Ischemia testing is suggested for angina, or for limited or unknown exercise tolerance with CAD, 2 or more risk factors, age 65 or more, or Q waves. Clearance is held for LVEF 35% or less, NYHA IV, NYHA III with heart failure, untreated severe valve disease, high-risk ischemia, or AL amyloidosis outside the EHA-ISA cardiac limits. This is a drafting aid; check every bullet before signing.</p>
+</section>
+</div>
+
+<aside class="out">
+  <div class="card">
+    <div class="top"><h2>Assessment and plan</h2>
+      <div style="display:flex;gap:8px;align-items:center"><span id="h_copied" aria-live="polite"></span><button type="button" class="btn pri" id="h_copy">Copy for Epic</button></div>
+    </div>
+    <div class="sum" id="h_sum"></div>
+    <pre id="h_note"></pre>
+    <div class="opts">
+      <label><input type="checkbox" id="ho_ev" data-h="evidence">Evidence notes</label>
+      <label><input type="checkbox" id="ho_uni" data-h="unicode">Symbols (≥, →)</label>
+      <label>Bullet <select id="ho_bul" data-h="bullet" style="width:auto;min-height:36px"><option value="•">•</option><option value="-">-</option></select></label>
     </div>
   </div>
 </aside>
@@ -1699,18 +1917,409 @@ window.__iciPreset = (v) => { T = Object.assign(iblank(), v === 'blank' ? {} : J
 sync(); render();
 
 /* tabs */
-const tabs = [['anthracycline-her2', 'tab-ac'], ['ici-myocarditis', 'tab-ici']];
+const tabs = [['anthracycline-her2', 'tab-ac'], ['ici-myocarditis', 'tab-ici'], ['hsct', 'tab-hsct']];
 function show(name) {
   const n = tabs.some(t => t[0] === name) ? name : 'anthracycline-her2';
   tabs.forEach(([h, id]) => { $(id).hidden = h !== n; });
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === n)));
-  $('preset').hidden = n !== 'anthracycline-her2'; $('ipreset').hidden = n !== 'ici-myocarditis';
+  $('preset').hidden = n !== 'anthracycline-her2'; $('ipreset').hidden = n !== 'ici-myocarditis'; $('hpreset').hidden = n !== 'hsct';
   $('exnote').textContent = 'Example values, not a patient.';
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { try { history.replaceState(null, '', '#' + b.dataset.tab); } catch (x) {} show(b.dataset.tab); });
 addEventListener('hashchange', () => show(location.hash.slice(1)));
 $('ipreset').onchange = () => { const v = $('ipreset').value; if (!v) return; window.__iciPreset(v); $('exnote').textContent = v === 'blank' ? '' : 'Example values, not a patient.'; };
 show(location.hash.slice(1));
+}
+</script>
+<script>
+/* HSCT (bone marrow transplant) cardiac evaluation A&P engine: pure functions, no DOM, no storage, no network. */
+var HSCT = (function () {
+  'use strict';
+  function num(v) { if (v === null || v === undefined || v === '') return null; var n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
+  function fmt(x) { return (Math.round(x * 10) / 10).toString(); }
+  function list(a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  function keys(o) { return Object.keys(o || {}).filter(function (k) { return o[k]; }); }
+  function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  var COND = {
+    mel200: { name: 'melphalan 200 mg/m2', mel: true },
+    mel140: { name: 'melphalan 140 mg/m2', mel: true },
+    beam: { name: 'BEAM', mel: true, beam: true },
+    flumel: { name: 'fludarabine/melphalan', mel: true, flumel: true },
+    flubu: { name: 'fludarabine/busulfan' },
+    bucy: { name: 'busulfan/cyclophosphamide', cy: true },
+    cytbi: { name: 'cyclophosphamide/TBI', cy: true, tbi: true },
+    flucy: { name: 'fludarabine/cyclophosphamide with low-dose TBI', lowtbi: true },
+    other: { name: 'other conditioning' },
+    nd: { name: '' }
+  };
+  var RF = { htn: 'hypertension', dm: 'diabetes', dl: 'dyslipidemia', smoke: 'current smoking', obese: 'obesity', ckd: 'chronic kidney disease' };
+  var CVD = { cad: 'coronary artery disease', hf: 'heart failure', pad: 'peripheral or carotid artery disease or aortic aneurysm', af: 'atrial fibrillation or flutter', valve: 'moderate or severe valve disease', ctrcd: 'prior cancer therapy-related cardiac dysfunction' };
+  var PRIOR = { carf: 'carfilzomib', btki: 'a BTK inhibitor', ici: 'a checkpoint inhibitor', cy: 'cyclophosphamide' };
+  var SYM = { angina: 'angina', dysp: 'exertional dyspnea', sync: 'syncope', palp: 'palpitations' };
+  var EVT = { af: 'atrial fibrillation or flutter', hf: 'heart failure or LV dysfunction', peric: 'pericardial effusion or pericarditis', acs: 'acute coronary syndrome', vt: 'ventricular arrhythmia' };
+  var TP = { '3m': '3 months', '12m': '12 months', annual: 'more than 1 year' };
+
+  // CARE-BMT (Vasbinder, JAHA 2024): integer points from the multivariable Cox model.
+  function careBmt(s) {
+    var p = [], miss = [];
+    var age = num(s.age);
+    if (age === null) miss.push('age');
+    else if (age >= 65) p.push(['age 65 or older', 3]);
+    else if (age >= 55) p.push(['age 55-64', 2]);
+    else if (age >= 50) p.push(['age 50-54', 1]);
+    if (s.type === 'allo') p.push(['allogeneic', 2]);
+    if (s.black) p.push(['Black race', 1]);
+    var c = s.cvd || {};
+    if (c.cad) p.push(['CAD', 1]);
+    if (c.hf) p.push(['heart failure', 1]);
+    if (c.pad) p.push(['PAD', 1]);
+    var cr = num(s.cr), tg = num(s.tg), dx = num(s.doxEq);
+    if (cr === null) miss.push('creatinine'); else if (cr > 1) p.push(['creatinine >1 mg/dL', 1]);
+    if (tg === null) miss.push('triglycerides'); else if (tg > 150) p.push(['triglycerides >150 mg/dL', 1]);
+    if (dx !== null && dx > 250) p.push(['anthracycline >250 mg/m2', 2]);
+    var score = p.reduce(function (a, x) { return a + x[1]; }, 0);
+    var grp = score >= 5 ? 'high' : score >= 2 ? 'intermediate' : 'low';
+    var inc = { low: '4.0%', intermediate: '10.3%', high: '22.4%' }[grp];
+    return { score: score, grp: grp, inc: inc, parts: p, miss: miss };
+  }
+
+  // 2022 ESC risk group for HSCT (Figure 24 as summarized in the sources on the page).
+  function escRisk(s) {
+    var w = [];
+    var cond = COND[s.cond] || COND.nd;
+    if (s.type === 'allo') w.push('allogeneic transplant');
+    var cv = keys(s.cvd).map(function (k) { return CVD[k]; });
+    var lvef = s.visit === 'post' ? num(s.preLvef) : num(s.lvef);
+    if (s.indication === 'AL amyloidosis' && (s.cmr === 'amyloid' || s.wall)) cv.push('cardiac amyloid involvement');
+    if (cv.length) w.push('pre-existing ' + list(cv));
+    else if (lvef !== null && lvef < 50) w.push('LVEF below 50%');
+    var dx = num(s.doxEq);
+    if (dx !== null && dx >= 250) w.push('prior anthracycline ' + fmt(dx) + ' mg/m2 doxorubicin-equivalent');
+    if (s.chestRT) w.push('prior chest radiotherapy');
+    if (cond.cy) w.push('high-dose cyclophosphamide conditioning');
+    if (cond.tbi) w.push('myeloablative TBI');
+    var rf = keys(s.rf);
+    if (rf.length >= 2) w.push(rf.length + ' cardiovascular risk factors');
+    if (s.visit === 'post' && s.gvhd && s.gvhd !== 'none') w.push((s.gvhd === 'chronic' ? 'chronic' : 'acute') + ' GVHD');
+    return { high: w.length > 0, why: w };
+  }
+
+  function alCheck(s) {
+    var fails = [], miss = [], meets = [];
+    var nt = num(s.nt), tr = num(s.trop), lv = num(s.lvef), sbp = num(s.sbp), egfr = num(s.egfr), age = num(s.age);
+    if (nt === null) miss.push('NT-proBNP'); else if (nt >= 5000) fails.push('NT-proBNP ' + fmt(nt) + ' pg/mL (limit below 5000)'); else meets.push('NT-proBNP below 5000');
+    if (tr === null) miss.push('troponin');
+    else if (s.tropType === 'tnt') { if (tr >= 60) fails.push('hs-cTnT ' + fmt(tr) + ' ng/L (limit below 60)'); else meets.push('troponin T below 60 ng/L'); }
+    else { if (tr >= 100) fails.push('troponin I ' + fmt(tr) + ' ng/L (limit below 0.1 ng/mL, which is 100 ng/L)'); else meets.push('troponin I below 0.1 ng/mL'); }
+    var ny = num(s.nyha);
+    if (ny >= 3) fails.push('NYHA class ' + ny + ' (limit below III)'); else meets.push('NYHA class below III');
+    if (lv === null) miss.push('LVEF'); else if (lv <= 40) fails.push('LVEF ' + fmt(lv) + '% (limit above 40%)'); else meets.push('LVEF above 40%');
+    if (sbp === null) miss.push('supine systolic BP'); else if (sbp <= 90) fails.push('supine systolic BP ' + fmt(sbp) + ' mm Hg (limit above 90)'); else meets.push('supine systolic BP above 90');
+    var other = [];
+    if (egfr !== null && egfr <= 30) other.push('eGFR ' + fmt(egfr) + ' (limit above 30)');
+    if (age !== null && age >= 70) other.push('age ' + fmt(age) + ' (limit below 70)');
+    return { fails: fails, miss: miss, meets: meets, other: other };
+  }
+
+  function ctrcd(s) {
+    var pre = num(s.preLvef), now = num(s.lvef), pg = num(s.preGls), g = num(s.gls), nt = num(s.nt), pnt = num(s.preNt);
+    var out = { grade: null, why: [] };
+    var relG = (pg !== null && g !== null && pg !== 0) ? Math.round((Math.abs(pg) - Math.abs(g)) / Math.abs(pg) * 1000) / 10 : null;
+    out.relG = relG;
+    var bio = false;
+    if (nt !== null && pnt !== null && nt >= 125 && (pnt < 125 || nt >= pnt * 1.3)) bio = true;
+    var tr = num(s.trop), uln = num(s.tropUln);
+    if (tr !== null && uln && tr > uln && s.indication !== 'AL amyloidosis') bio = true;
+    out.bio = bio;
+    var drop = (pre !== null && now !== null) ? Math.round((pre - now) * 10) / 10 : null;
+    out.drop = drop;
+    if (now === null) return out;
+    if (now < 40 && (pre === null || pre >= 40)) out.grade = 'severe';
+    else if (now < 50 && now >= 40 && drop !== null && drop >= 10 && pre >= 50) out.grade = 'moderate';
+    else if (now < 50 && now >= 40 && pre !== null && pre >= 50 && ((relG !== null && relG > 15) || bio)) out.grade = 'moderate';
+    else if (now >= 50 && ((relG !== null && relG > 15) || bio)) out.grade = 'mild';
+    if (s.events && s.events.hf) out.symptomatic = true;
+    return out;
+  }
+
+  function build(s) {
+    var L = [], P = [];
+    var cond = COND[s.cond] || COND.nd;
+    var type = s.type === 'allo' ? 'allogeneic' : 'autologous';
+    var ind = s.indication && s.indication !== 'none' ? ' for ' + s.indication : '';
+    var post = s.visit === 'post';
+    var al = s.indication === 'AL amyloidosis';
+    var age = num(s.age), lvef = num(s.lvef), gls = num(s.gls), nt = num(s.nt), tr = num(s.trop), uln = num(s.tropUln), qtc = num(s.qtc), vo2 = num(s.vo2);
+    var cb = careBmt(s), esc = escRisk(s);
+    var cv = s.cvd || {};
+
+    L.push({ h: true, text: post ? 'Cardio-oncology follow-up: ' + TP[s.tp || '3m'] + ' after ' + type + ' HSCT' + ind : 'Cardio-oncology: pre-transplant cardiac evaluation, ' + type + ' HSCT' + ind });
+
+    // History line
+    var h = [];
+    if (age !== null) h.push('Age ' + fmt(age));
+    var rf = keys(s.rf).map(function (k) { return RF[k]; });
+    var cvl = keys(s.cvd).map(function (k) { return CVD[k]; });
+    if (cvl.length) h.push(list(cvl));
+    if (rf.length) h.push(list(rf));
+    if (!cvl.length && !rf.length) h.push('no known cardiovascular disease or risk factors');
+    var tx = [];
+    var dx = num(s.doxEq);
+    if (dx !== null && dx > 0) tx.push('prior anthracycline ' + fmt(dx) + ' mg/m2 doxorubicin-equivalent');
+    if (s.chestRT) tx.push('chest radiotherapy');
+    var pr = keys(s.prior).map(function (k) { return PRIOR[k]; });
+    if (pr.length) tx.push('prior ' + list(pr));
+    if (tx.length) h.push(list(tx));
+    var cl = cond.name ? (post ? 'conditioning ' : 'planned conditioning ') + cond.name : '';
+    if (s.type === 'allo' && s.ptcy) cl += (cl ? ' with ' : (post ? '' : 'planned ')) + 'post-transplant cyclophosphamide';
+    if (cl) h.push(cl);
+    L.push(cap(h.join('; ')) + '.');
+
+    // Test line
+    var t = [];
+    if (s.ecgDone === 'done') {
+      var ef = [];
+      if (s.ecg && s.ecg.af) ef.push('atrial fibrillation or flutter'); else ef.push('sinus rhythm');
+      if (s.ecg && s.ecg.cond) ef.push('conduction disease');
+      if (s.ecg && s.ecg.qwave) ef.push('pathologic Q waves');
+      if (s.ecg && s.ecg.lowv) ef.push('low QRS voltage');
+      if (qtc !== null) ef.push('QTcF ' + fmt(qtc) + ' ms');
+      t.push('ECG: ' + list(ef));
+    }
+    var ec = [];
+    if (post && num(s.preLvef) !== null && lvef !== null) ec.push('LVEF ' + fmt(num(s.preLvef)) + '% > ' + fmt(lvef) + '%');
+    else if (lvef !== null) ec.push('LVEF ' + fmt(lvef) + '%');
+    if (post && num(s.preGls) !== null && gls !== null) ec.push('GLS ' + fmt(num(s.preGls)) + '% > ' + fmt(gls) + '%');
+    else if (gls !== null) ec.push('GLS ' + fmt(gls) + '%');
+    if (s.wall) ec.push('increased LV wall thickness or apical sparing');
+    if (s.effusion === 'small') ec.push('small pericardial effusion'); else if (s.effusion === 'mod') ec.push('moderate or larger pericardial effusion');
+    if (s.poorWin) ec.push('limited windows');
+    if (ec.length) t.push('Echo: ' + ec.join(', '));
+    var bm = [];
+    if (nt !== null) bm.push((post && num(s.preNt) !== null ? 'NT-proBNP ' + fmt(num(s.preNt)) + ' > ' + fmt(nt) : 'NT-proBNP ' + fmt(nt)) + ' pg/mL');
+    if (tr !== null) bm.push((s.tropType === 'tnt' ? 'hs-cTnT ' : 'hs-cTnI ') + fmt(tr) + ' ng/L' + (uln ? ' (99th percentile ' + fmt(uln) + ')' : ''));
+    if (bm.length) t.push(bm.join(', '));
+    var fx = [];
+    fx.push('NYHA class ' + ({ 1: 'I', 2: 'II', 3: 'III', 4: 'IV' }[s.nyha || '1']));
+    if (s.mets === 'ge4') fx.push('4 or more METs without symptoms'); else if (s.mets === 'lt4') fx.push('under 4 METs');
+    if (vo2 !== null) fx.push('peak VO2 ' + fmt(vo2) + ' mL/kg/min');
+    var sy = keys(s.sym).map(function (k) { return SYM[k]; });
+    if (sy.length) fx.push(list(sy));
+    t.push(fx.join(', '));
+    if (s.isch && s.isch !== 'nd') t.push({ neg: 'Ischemia testing negative', pos: 'Ischemia testing: inducible ischemia, not high-risk', hr: 'Ischemia testing: left main or 3-vessel disease, or extensive ischemia' }[s.isch]);
+    if (s.cmr && s.cmr !== 'nd') t.push({ normal: 'CMR normal', amyloid: 'CMR consistent with cardiac amyloidosis', cm: 'CMR shows cardiomyopathy' }[s.cmr]);
+    if (t.length) L.push(t.join('. ') + '.');
+
+    // Risk
+    var cbTxt = 'CARE-BMT score ' + cb.score + ', ' + cb.grp + ' risk (' + (cb.parts.length ? cb.parts.map(function (x) { return x[0] + ' ' + x[1]; }).join(', ') : 'no points') + '); 5-year cardiovascular event incidence ' + cb.inc + ' in the derivation cohort' + (cb.miss.length ? '; ' + list(cb.miss) + ' not entered, scored as 0' : '') + '.';
+    var escTxt = '2022 ESC risk group: ' + (esc.high ? 'high (' + list(esc.why) + ')' : 'low') + '.';
+
+    if (!post) {
+      // Assessment of clearance
+      var hold = [], test = [], opt = [];
+      if (lvef !== null && lvef <= 35) hold.push('LVEF ' + fmt(lvef) + '%');
+      if (num(s.nyha) >= 4) hold.push('NYHA class IV symptoms');
+      else if (num(s.nyha) === 3 && cv.hf) hold.push('NYHA class III heart failure');
+      if (s.valveSevere) hold.push('untreated severe valve disease');
+      if (s.isch === 'hr') hold.push('left main or 3-vessel disease, or extensive ischemia');
+      var alr = al ? alCheck(s) : null;
+      if (alr && alr.fails.length) hold.push('AL amyloidosis outside EHA-ISA cardiac criteria');
+
+      var hiPre = cv.cad || keys(s.rf).length >= 2 || (age !== null && age >= 65) || s.ecg && s.ecg.qwave;
+      var needIsch = (s.isch === 'nd' || !s.isch) && ((s.sym && s.sym.angina) || (s.mets !== 'ge4' && hiPre));
+      if (needIsch) test.push('ischemia testing');
+      var wantCmr = (s.cmr === 'nd' || !s.cmr) && ((lvef !== null && lvef < 50 && !cv.hf) || s.poorWin || (s.wall && !al) || (tr !== null && uln && tr > uln && !al));
+      if (wantCmr) test.push('CMR');
+      if (lvef === null) test.push('echocardiogram');
+      if (s.ecgDone !== 'done') test.push('ECG');
+      if (al && alr && alr.miss.length) test.push(list(alr.miss));
+
+      if (lvef !== null && lvef > 35 && lvef < 50) opt.push('LVEF ' + fmt(lvef) + '%');
+      if (cvl.length) opt.push('known cardiovascular disease');
+      if (al && (s.cmr === 'amyloid' || s.wall)) opt.push('cardiac amyloid involvement');
+      if (s.ecg && s.ecg.af) opt.push('atrial arrhythmia');
+      if (qtc !== null && qtc >= 480) opt.push('prolonged QTc');
+
+      var verdict, vshort;
+      if (hold.length) { verdict = 'Cardiac candidacy: high-risk cardiovascular disease (' + list(hold) + '). AHA 2024 lists advanced HF, untreated severe valve disease and severe left main or 3-vessel CAD as high risk, with 1-year survival around 30-50% unless corrected first; correct where possible and decide candidacy with the transplant team.'; vshort = 'High-risk CV disease'; }
+      else if (test.length) { verdict = 'Cardiac clearance: pending ' + list(test) + '.'; vshort = 'Clearance pending'; }
+      else if (opt.length) { verdict = 'Cardiac clearance: acceptable risk to proceed with the optimization below (' + list(opt) + '); final candidacy with the transplant team.'; vshort = 'Proceed with optimization'; }
+      else { verdict = 'Cardiac clearance: no cardiac contraindication to transplant.'; vshort = 'No cardiac contraindication'; }
+      P.push(verdict);
+      P.push(cbTxt);
+      P.push(escTxt);
+
+      // Findings
+      if (lvef !== null && lvef > 35 && lvef < 50) P.push('LVEF ' + fmt(lvef) + '%: outcome data with LVEF below 50% are retrospective and mixed, and center cutoffs range from 50% to 35%; not by itself a contraindication. Whether to proceed, and whether reduced-intensity conditioning is preferred, is a joint decision with the transplant team.');
+      else if (lvef !== null && lvef <= 35) P.push('LVEF ' + fmt(lvef) + '%: most institutional criteria exclude HSCT at 35% or below (AHA 2024), though optimized patients have done well in small series.');
+      if (gls !== null && Math.abs(gls) < 16) P.push('GLS ' + fmt(gls) + '% is reduced' + (al ? '; in AL amyloidosis GLS carries prognostic weight before transplant.' : '; its prognostic role before HSCT is established mainly in AL amyloidosis.'));
+      if (nt !== null && nt >= 125 && !al) P.push('NT-proBNP ' + fmt(nt) + ' pg/mL is elevated; recent chemotherapy, IV fluids and renal function confound it before transplant.');
+      if (tr !== null && uln && tr > uln && !al) P.push('Troponin above the 99th percentile: look for active injury (ischemia, myocarditis, infiltrative disease) before conditioning.');
+      if (s.ecg && s.ecg.af) P.push('Atrial fibrillation or flutter on ECG: rate or rhythm control before conditioning; anticoagulation by CHA2DS2-VA weighed against expected thrombocytopenia, planned with the transplant team; check interactions with azoles and calcineurin inhibitors.');
+      else if (cv.af) P.push('History of AF: higher risk of recurrence during transplant; plan rate control and anticoagulation holds with the transplant team.');
+      if (qtc !== null && qtc >= 500) P.push('QTcF ' + fmt(qtc) + ' ms, markedly prolonged: correct potassium and magnesium and review QT-prolonging drugs used around transplant (azoles, antiemetics, fluoroquinolones, FLT3 inhibitors).');
+      else if (qtc !== null && qtc >= 480) P.push('QTcF ' + fmt(qtc) + ' ms, prolonged: keep potassium and magnesium replete and review QT-prolonging drugs used around transplant.');
+      if (s.ecg && s.ecg.qwave && !cv.cad) P.push('Q waves suggest prior infarction: correlate with wall motion.');
+      if (s.ecg && s.ecg.lowv && !al) P.push('Low QRS voltage: consider infiltrative disease or effusion.');
+      if (s.effusion === 'mod') P.push('Moderate or larger pericardial effusion: define the cause and repeat before conditioning, since cyclophosphamide-based regimens add effusion and tamponade risk.');
+
+      // AL amyloidosis
+      if (al) {
+        var a = alCheck(s);
+        if (a.fails.length) P.push('EHA-ISA 2022 criteria for high-dose melphalan and ASCT not met on cardiac grounds: ' + list(a.fails) + '. Stage IIIb cardiac disease is excluded; discuss non-transplant therapy with hematology.');
+        else if (a.miss.length) P.push('EHA-ISA 2022 cardiac criteria for ASCT: ' + (a.meets.length ? 'meets ' + list(a.meets) + '; ' : '') + list(a.miss) + ' still needed.');
+        else P.push('Meets the EHA-ISA 2022 cardiac criteria for high-dose melphalan and ASCT (' + list(a.meets) + ').');
+        if (a.other.length) P.push('Outside non-cardiac EHA-ISA criteria: ' + list(a.other) + '.');
+        P.push('Melphalan dose (200 vs 140 mg/m2) is risk-adapted by age, cardiac stage and eGFR; hematology decides.');
+      }
+
+      // Regimen-specific risks
+      if (cond.mel) P.push((cond.beam ? 'BEAM contains melphalan 140 mg/m2. ' : '') + 'Melphalan: AF in 4.9-8% and SVT in 1.6-5.1% (10-27% AF in myeloma series), higher with age, prior AF, hypertension, renal dysfunction, LA dilation, LV dysfunction and excess IV fluid in the first 14 days.' + (cond.flumel ? ' Fludarabine/melphalan had the highest CV event rate in one contemporary cohort (100-day 7.2%, 10-year 26.0%).' : ''));
+      if (cond.cy) P.push('High-dose cyclophosphamide: LV dysfunction, pericarditis, hemorrhagic myopericarditis and effusion, usually within 10 days of dosing; mostly reported with older high-dose regimens.');
+      if (cond.tbi) P.push('TBI was not an independent contributor to CV events in a recent cohort (AHA 2024), but raises later diabetes and dyslipidemia.');
+      if (s.type === 'allo' && s.ptcy) P.push('Post-transplant cyclophosphamide: early cardiac events 19% vs 6% within 100 days in one series (HR 2.7, 95% CI 1.4-4.9), mostly LV systolic dysfunction, with older age, sequential conditioning and prior cyclophosphamide adding risk' + (s.prior && s.prior.cy ? ' (prior cyclophosphamide here)' : '') + '; other series found little difference.');
+      if (s.prior && s.prior.carf) P.push('Prior carfilzomib: heart failure and hypertension are its main CV effects; confirm BP control and LV function.');
+      if (s.prior && s.prior.btki) P.push('Prior BTK inhibitor: AF and hypertension risk carry into transplant.');
+      if (s.prior && s.prior.ici) P.push('Prior checkpoint inhibitor: ask about prior myocarditis or myositis.');
+
+      // Plan
+      P.forEach(function (p) { L.push(p); });
+      P = [];
+      var base = [];
+      if (s.ecgDone !== 'done') base.push('12-lead ECG with QTcF');
+      if (lvef === null) base.push('TTE with LVEF and GLS');
+      if (nt === null && !al) base.push('NT-proBNP');
+      if (base.length) P.push('Baseline before HSCT (2022 ESC, all patients): ' + list(base) + '.');
+      if (needIsch) P.push('Ischemia evaluation before transplant: stress imaging or coronary CT angiography' + ((s.sym && s.sym.angina) ? ' for angina' : ' for higher pretest probability with limited or unknown exercise tolerance') + ' (AHA 2024). Limit invasive angiography and revascularization to high-risk findings so transplant is not delayed.');
+      else if ((s.isch === 'nd' || !s.isch) && !(s.sym && s.sym.angina)) P.push('No stress testing: no ischemic symptoms' + (s.mets === 'ge4' ? ' and 4 or more METs' : '') + '; routine pre-transplant stress testing or CT is not supported (AHA 2024, JACC CardioOncology 2024).');
+      if (s.isch === 'pos') P.push('Inducible ischemia without high-risk anatomy: medical therapy (antianginal, statin, aspirin when platelets allow) and proceed.');
+      if (wantCmr) P.push('CMR' + (al ? '' : ' to confirm LVEF and look for infiltrative or inflammatory disease') + '; preferred over nuclear imaging.');
+      if (al && s.cmr === 'nd' && !wantCmr) P.push('Cardiac amyloid staging by NT-proBNP and troponin; CMR if LV function or wall thickness is uncertain.');
+      if (lvef !== null && lvef < 50) P.push('Start or optimize GDMT for reduced LVEF (ACE-I/ARB/ARNI, beta-blocker, MRA, SGLT2 inhibitor) as BP, potassium and renal function allow, before conditioning.');
+      if (s.mets === 'lt4' || s.mets === 'unk' || vo2 !== null) P.push(vo2 !== null ? 'Peak VO2 ' + fmt(vo2) + ' mL/kg/min: lower values were linked to higher 100-day mortality and longer stay in small pilots; prehabilitation exercise before transplant.' : 'Cardiac reserve: ' + (s.mets === 'lt4' ? 'under 4 METs' : 'exercise tolerance not documented') + '; consider CPET' + (esc.high ? ' (2022 ESC: selected high-risk patients)' : '') + ' and prehabilitation exercise.');
+      var rfp = [];
+      if (s.rf && s.rf.htn) rfp.push('BP control');
+      if (s.rf && s.rf.dl || cv.cad || cv.pad) rfp.push('statin per ASCVD risk');
+      if (s.rf && s.rf.dm) rfp.push('glycemic control');
+      if (s.rf && s.rf.smoke) rfp.push('smoking cessation');
+      P.push('Risk factors: ' + (rfp.length ? list(rfp) + ', with ' : '') + 'lipids and HbA1c at baseline; pharmacist review of interactions with azoles and calcineurin inhibitors (statins, DOACs, amiodarone, diltiazem).');
+      if (cond.mel || cv.af) P.push('During conditioning and the neutropenic phase: low threshold for ECG with palpitations, keep potassium and magnesium replete, and avoid excess IV fluid.');
+      if (s.type === 'allo' && s.ptcy) P.push('After PTCy: low threshold for TTE and NT-proBNP with dyspnea, edema, arrhythmia or hypotension in the first 100 days.');
+      if (s.type === 'allo') P.push('Calcineurin inhibitors cause hypertension in 30-60%: BP at every visit after transplant.');
+      P.push('After transplant (2022 ESC): clinical assessment with ECG, BP, lipids and HbA1c at 3 and 12 months, then yearly; ' + (esc.high ? 'TTE and NT-proBNP at 3 and 12 months (high-risk group).' : 'TTE and NT-proBNP only with new symptoms (low-risk group).'));
+    } else {
+      // Post-transplant follow-up
+      var c = ctrcd(s);
+      var ev = keys(s.events).map(function (k) { return EVT[k]; });
+      if (ev.length) P.push('Since transplant: ' + list(ev) + '.');
+      if (c.grade) P.push((c.symptomatic ? 'Symptomatic' : 'Asymptomatic') + ' ' + c.grade + ' CTRCD (2022 ESC definitions' + (c.drop !== null ? '; LVEF down ' + fmt(c.drop) + ' points' : '') + (c.relG !== null ? '; GLS ' + (c.relG > 0 ? c.relG + '% relative decline' : 'no decline') : '') + (c.bio ? '; biomarker rise' : '') + ').');
+      else if (lvef !== null && lvef < 50) P.push('LVEF ' + fmt(lvef) + '%, below 50%' + (num(s.preLvef) !== null && num(s.preLvef) < 50 ? ', similar to before transplant' : '') + '.');
+      else if (lvef !== null) P.push('No CTRCD: LVEF ' + fmt(lvef) + '%' + (c.relG !== null ? ', GLS ' + (c.relG > 0 ? c.relG + '% relative decline' : 'stable') : '') + (c.bio ? ', but biomarkers are up' : '') + '.');
+      P.push(cbTxt);
+      P.push(escTxt);
+      var ism = keys(s.ism);
+      if (s.gvhd && s.gvhd !== 'none') P.push((s.gvhd === 'chronic' ? 'Chronic' : 'Acute') + ' GVHD' + (ism.length ? ' on ' + list(ism.map(function (k) { return { cni: 'a calcineurin inhibitor', siro: 'sirolimus', steroid: 'corticosteroids', rux: 'ruxolitinib' }[k]; })) : '') + ': raises hypertension, dyslipidemia and diabetes risk and long-term CV events.');
+      else if (ism.length) P.push('On ' + list(ism.map(function (k) { return { cni: 'a calcineurin inhibitor', siro: 'sirolimus', steroid: 'corticosteroids', rux: 'ruxolitinib' }[k]; })) + '.');
+      if (qtc !== null && qtc >= 480) P.push('QTcF ' + fmt(qtc) + ' ms: review QT-prolonging drugs (azoles, antiemetics, fluoroquinolones) and keep potassium and magnesium replete.');
+
+      P.forEach(function (p) { L.push(p); });
+      P = [];
+      if (c.grade === 'severe' || c.grade === 'moderate' || c.symptomatic) P.push('Heart failure therapy: ACE-I/ARB/ARNI and beta-blocker, then MRA and SGLT2 inhibitor as BP, potassium, renal function and drug interactions allow; repeat TTE and NT-proBNP to confirm the trajectory.');
+      else if (c.grade === 'mild') P.push('Mild CTRCD: consider ACE-I/ARB or beta-blocker; repeat TTE with GLS and NT-proBNP at the next visit, sooner with symptoms.');
+      if (s.events && s.events.af) P.push('Post-transplant AF: rate or rhythm control; anticoagulation by CHA2DS2-VA weighed against platelet count and bleeding risk; check interactions with azoles and calcineurin inhibitors; look for triggers (infection, fluid shifts, electrolytes).');
+      if (s.events && s.events.peric) P.push('Pericardial effusion after allogeneic HSCT: consider serositis from GVHD, infection and hypothyroidism; follow by echo and drain if hemodynamically significant.');
+      if (s.events && s.events.acs) P.push('After ACS: antiplatelet therapy and duration planned around platelet counts with hematology; high-intensity statin.');
+      if (s.events && s.events.vt) P.push('Ventricular arrhythmia: CMR and ischemia evaluation; ambulatory monitoring.');
+      var tp = s.tp || '3m';
+      var due = ['clinical assessment with ECG, BP, weight, lipids and HbA1c'];
+      if (esc.high) due.push(tp !== 'annual' ? 'TTE and NT-proBNP (high-risk group)' : 'NT-proBNP (high-risk group)');
+      else due.push('TTE and NT-proBNP only with new symptoms (low-risk group)');
+      P.push('Due now (2022 ESC, ' + TP[tp] + ' after HSCT): ' + due.join('; ') + '.');
+      P.push('Next: ' + (tp === '3m' ? '12 months after transplant, then yearly' : 'yearly') + '.');
+      var lip = (s.ism && (s.ism.steroid || s.ism.cni || s.ism.siro)) || esc.high;
+      P.push('Survivorship screening (2023 international recommendations): lipids ' + (lip ? 'every 3-6 months while on corticosteroids, calcineurin inhibitors or sirolimus or at high CV risk' : 'at 6 months, then yearly') + '; HbA1c ' + (esc.high ? 'every 6 months (high risk)' : 'yearly after the first check at 3-6 months') + '; BP and BMI at every visit.' + (s.ism && s.ism.cni ? ' Calcineurin inhibitors cause hypertension in 30-60%.' : ''));
+      if (num(s.doxEq) !== null && num(s.doxEq) >= 250 && tp === 'annual') P.push('Anthracycline 250 mg/m2 or more: echo within the first year (done if TTE was at 12 months), then by symptoms and risk.');
+      P.push('Statin, BP and diabetes treatment follow general guidelines, with pharmacist review of interactions with immunosuppression.');
+    }
+
+    if (s.evidence !== false) {
+      P.push('Evidence: pre-transplant cardiac evaluation rests on expert consensus and retrospective cohorts; no trial has tested a screening strategy (AHA 2024). CARE-BMT discriminated modestly (AUC 0.65 at 100 days, 0.73 at 5 years, 0.76 at 10 years) and external validation is limited.');
+      if (!post) P.push('Biomarkers: 2022 ESC advises baseline NT-proBNP before HSCT; a 2024 JACC CardioOncology review advises against routine NT-proBNP and troponin in asymptomatic patients because fluid shifts and recent chemotherapy confound them.');
+    }
+    P.forEach(function (p) { L.push(p); });
+    L.push('Plan discussed with the patient and the transplant team.');
+    return { lines: L, cb: cb, esc: esc, vshort: !post ? vshort : null, c: post ? ctrcd(s) : null };
+  }
+
+  function render(lines, opt) {
+    opt = opt || {};
+    var bullet = opt.bullet || '•';
+    var out = lines.map(function (l) { return typeof l === 'object' && l.h ? l.text : bullet + ' ' + l; }).join('\n');
+    out = out.replace(/—/g, ', ');
+    if (opt.unicode) out = out.replace(/>=\s?/g, '≥').replace(/<=\s?/g, '≤').replace(/mg\/m2/g, 'mg/m²').replace(/ > /g, ' → ');
+    return out;
+  }
+
+  return { build: build, render: render, careBmt: careBmt, escRisk: escRisk, alCheck: alCheck, ctrcd: ctrcd, num: num, COND: COND };
+})();
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const HEX = {"preAlloHigh":{"visit":"pre","type":"allo","indication":"acute myeloid leukemia","cond":"flubu","ptcy":true,"age":62,"rf":{"htn":true,"dl":true},"cvd":{"cad":true},"doxEq":180,"prior":{},"cr":1.1,"tg":180,"ecgDone":"done","ecg":{"qwave":true},"qtc":452,"lvef":54,"gls":-17,"effusion":"none","nt":180,"tropType":"tni","trop":8,"tropUln":34,"nyha":"1","mets":"lt4","sym":{},"isch":"nd","cmr":"nd"},"preAutoMyeloma":{"visit":"pre","type":"auto","indication":"multiple myeloma","cond":"mel200","age":66,"rf":{"htn":true},"cvd":{"af":true},"prior":{"carf":true},"cr":1.2,"tg":140,"ecgDone":"done","ecg":{},"qtc":438,"lvef":60,"gls":-19,"effusion":"none","nt":310,"tropType":"tni","trop":12,"tropUln":34,"nyha":"1","mets":"ge4","sym":{},"isch":"nd","cmr":"nd"},"preAL":{"visit":"pre","type":"auto","indication":"AL amyloidosis","cond":"mel200","age":58,"rf":{},"cvd":{},"prior":{"cy":true},"cr":0.9,"tg":120,"ecgDone":"done","ecg":{"lowv":true},"qtc":446,"lvef":55,"gls":-13,"wall":true,"effusion":"small","nt":2200,"tropType":"tnt","trop":38,"tropUln":14,"nyha":"2","mets":"ge4","sbp":105,"egfr":70,"sym":{},"isch":"nd","cmr":"amyloid"},"preLowEF":{"visit":"pre","type":"allo","indication":"acute lymphoblastic leukemia","cond":"cytbi","age":48,"rf":{},"cvd":{},"doxEq":300,"prior":{},"cr":0.8,"tg":130,"ecgDone":"done","ecg":{},"qtc":445,"lvef":42,"gls":-14,"effusion":"none","nt":640,"tropType":"tni","trop":20,"tropUln":34,"nyha":"1","mets":"ge4","sym":{},"isch":"nd","cmr":"nd"},"preLow":{"visit":"pre","type":"auto","indication":"multiple myeloma","cond":"mel200","age":41,"rf":{},"cvd":{},"prior":{},"cr":0.8,"tg":110,"ecgDone":"done","ecg":{},"qtc":420,"lvef":62,"gls":-21,"effusion":"none","nt":60,"tropType":"tni","trop":3,"tropUln":34,"nyha":"1","mets":"ge4","sym":{},"isch":"nd","cmr":"nd"},"post3":{"visit":"post","type":"allo","indication":"myelodysplastic syndrome","cond":"flumel","ptcy":true,"tp":"3m","age":67,"rf":{"htn":true},"cvd":{},"doxEq":0,"cr":1.3,"tg":220,"ecgDone":"done","ecg":{"af":true},"qtc":470,"preLvef":58,"lvef":47,"preGls":-19,"gls":-15.5,"preNt":120,"nt":900,"tropType":"tni","trop":20,"tropUln":34,"nyha":"2","mets":"lt4","events":{"af":true,"hf":true},"gvhd":"acute","ism":{"cni":true,"steroid":true},"sym":{"dysp":true}},"postAnnual":{"visit":"post","type":"allo","indication":"acute myeloid leukemia","cond":"bucy","tp":"annual","age":52,"rf":{"dl":true},"cvd":{},"doxEq":270,"cr":0.9,"tg":240,"ecgDone":"done","ecg":{},"qtc":430,"preLvef":60,"lvef":59,"preGls":-20,"gls":-19.5,"nt":70,"nyha":"1","mets":"ge4","events":{},"gvhd":"chronic","ism":{"siro":true},"sym":{}}};
+const hblank = () => ({visit:'pre',type:'allo',indication:'none',cond:'nd',ptcy:false,age:'',rf:{},cvd:{},valveSevere:false,black:false,doxEq:'',chestRT:false,prior:{},cr:'',tg:'',ecgDone:'nd',ecg:{},qtc:'',lvef:'',gls:'',wall:false,effusion:'none',poorWin:false,nt:'',tropType:'tni',trop:'',tropUln:'',nyha:'1',mets:'unk',vo2:'',sym:{},isch:'nd',cmr:'nd',sbp:'',egfr:'',tp:'3m',preLvef:'',preGls:'',preNt:'',events:{},gvhd:'none',ism:{},evidence:true,unicode:true,bullet:'•'});
+let H = Object.assign(hblank(), JSON.parse(JSON.stringify(HEX.preAlloHigh)));
+const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+const set = (o, p, v) => { const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach(k => { if (a[k] == null || typeof a[k] !== 'object') a[k] = {}; a = a[k]; }); a[ks[ks.length - 1]] = v; };
+const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function sync() {
+  document.querySelectorAll('[data-hseg]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(get(H, g.dataset.hseg)) === b.dataset.v))));
+  document.querySelectorAll('[data-h]').forEach(el => { const v = get(H, el.dataset.h); if (el.type === 'checkbox') el.checked = el.dataset.h === 'evidence' || el.dataset.h === 'unicode' ? v !== false : !!v; else if (document.activeElement !== el) el.value = v == null ? '' : v; });
+  const post = H.visit === 'post';
+  $('h_tpwrap').hidden = !post;
+  $('h_prebox').hidden = post;
+  $('h_postbox').hidden = !post;
+  $('h_allowrap').hidden = H.type !== 'allo';
+  $('h_gvhdwrap').hidden = H.type !== 'allo';
+  $('h_albox').hidden = H.indication !== 'AL amyloidosis';
+  $('h_ecgwrap').hidden = H.ecgDone !== 'done';
+  $('h_prelvwrap').hidden = !post; $('h_preglswrap').hidden = !post; $('h_prentwrap').hidden = !post;
+  $('h_lvlab').textContent = post ? 'LVEF now %' : 'LVEF %';
+  $('h_glslab').textContent = post ? 'GLS now %' : 'GLS %';
+}
+function txt(res) { return HSCT.render(res.lines, {bullet: H.bullet || '•', unicode: H.unicode !== false}); }
+function render() {
+  const res = HSCT.build(H);
+  const pills = [];
+  if (res.vshort) pills.push('<span class="pill"><b>' + esc(res.vshort) + '</b></span>');
+  if (res.c && res.c.grade) pills.push('<span class="pill"><b>' + esc((res.c.symptomatic ? 'Symptomatic ' : 'Asymptomatic ') + res.c.grade + ' CTRCD') + '</b></span>');
+  pills.push('<span class="pill">ESC risk <span class="tier t-' + (res.esc.high ? 'high' : 'low') + '">' + (res.esc.high ? 'high' : 'low') + '</span></span>');
+  pills.push('<span class="pill">CARE-BMT ' + res.cb.score + ' <span class="tier t-' + (res.cb.grp === 'intermediate' ? 'moderate' : res.cb.grp) + '">' + res.cb.grp + '</span></span>');
+  $('h_sum').innerHTML = pills.join('');
+  const t = txt(res);
+  $('h_note').innerHTML = t.split('\n').map((ln, i) => res.lines[i] && res.lines[i].h ? '<span class="h">' + esc(ln) + '</span>' : esc(ln)).join('\n');
+  $('h_note').dataset.text = t;
+}
+const tab = $('tab-hsct');
+tab.addEventListener('click', e => {
+  const b = e.target.closest('[data-hseg] button'); if (!b) return;
+  set(H, b.closest('[data-hseg]').dataset.hseg, b.dataset.v); sync(); render();
+});
+tab.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.h) { set(H, el.dataset.h, el.type === 'checkbox' ? el.checked : el.value); if (el.type === 'checkbox' || el.tagName === 'SELECT') sync(); render(); }
+});
+$('h_copy').onclick = () => {
+  const text = $('h_note').dataset.text || '';
+  const done = ok => { $('h_copied').textContent = ok ? 'Copied' : 'Select the text and copy'; setTimeout(() => $('h_copied').textContent = '', 2500); };
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} ta.remove(); done(ok); };
+  try { navigator.clipboard.writeText(text).then(() => done(true), fb); } catch (x) { fb(); }
+};
+window.__hsctPreset = (v) => { H = Object.assign(hblank(), v === 'blank' ? {} : JSON.parse(JSON.stringify(HEX[v]))); document.activeElement && document.activeElement.blur && document.activeElement.blur(); sync(); render(); };
+$('hpreset').onchange = () => { const v = $('hpreset').value; if (!v) return; window.__hsctPreset(v); $('exnote').textContent = v === 'blank' ? '' : 'Example values, not a patient.'; };
+sync(); render();
 }
 </script>
 
